@@ -1,0 +1,67 @@
+from believing.asking_change import Change, change_asked
+from believing.principle import Principle
+from common.problem import Problem
+from common.words import first_among, is_named, words_of
+from telling.story import Story
+from thinking.aim import Aim
+from thinking.brain import Brain
+from thinking.prompt import sorting_prompt
+from thinking.sorting import sort_text
+from thinking.wording import LONGEST, on_one_line
+
+# The words that ask how a fate could have been avoided, and those that ask for what comes next.
+comptime AVOIDING: str = " avoid avoided prevent prevented "
+comptime NEXT: str = "|and then|and then what|then|what next|what's next|what happens next|what happens then|go on|continue|more|tell me more|and after that|and after|keep going|"
+
+# Gets a message, the gods, the one just shown and the story they are in, gives what the message asks for.
+# Needed because the same words mean something else once a story is told.
+manual fn aim_of(model: &Brain, text: &str, gods: &vector[Principle], shown: Optional[size], story: &Optional[Story]) -> Aim raises Problem:
+    const plain: str = " ".join(&words_of(text))
+    if changes_god(text, gods, shown):
+        return Aim.God
+    const told: bool = story is not None and len(story.fates) > 0
+    if told and f"|{plain}|" in NEXT:
+        return Aim.Longer
+    if told and is_avoiding(text):
+        return Aim.Moments
+    const aims: vector[Aim] = [Aim.Principle, Aim.Situation, Aim.God, Aim.Push, Aim.Moments, Aim.Longer, Aim.Question, Aim.Help, Aim.Other]
+    const aim: Aim = aims[check sort_text(model, &sorting_prompt("requests"), &on_one_line(text, LONGEST))]
+    if story is not None and told:
+        return in_story(aim, text, &story)
+    return Aim.Situation if aim == Aim.Push or aim == Aim.Longer or aim == Aim.Moments else aim
+
+# Gets what a message seems to ask for and the story told, gives what it asks for there.
+# Needed because somebody who names the mortals of a story talks about this story.
+priv manual fn in_story(aim: Aim, text: &str, story: &Story) -> Aim:
+    mut about: bool = False
+    for name in &story.mortals:
+        about = about or is_named(text, name)
+    if aim == Aim.Principle and about:
+        return Aim.Push
+    if aim == Aim.Question or aim == Aim.Situation or aim == Aim.Push:
+        if is_avoiding(text):
+            return Aim.Moments
+    if aim == Aim.Situation and about:
+        return Aim.Longer if text.strip().ends_with("?") else Aim.Push
+    return aim
+
+# Gets a message, tells if it asks how the fate could have been avoided.
+# Needed because the model takes it for any question.
+priv manual fn is_avoiding(text: &str) -> bool:
+    return text.strip().ends_with("?") and first_among(text, &AVOIDING) != ""
+
+# Gets a message, the gods and the one just shown, tells if it plainly renames a god or ties two of them.
+# Needed because the model does not know the gods; a question changes nothing.
+priv manual fn changes_god(text: &str, gods: &vector[Principle], shown: Optional[size]) -> bool:
+    if text.strip().ends_with("?"):
+        return False
+    match change_asked(gods, text, None):
+        case Change.Bond(_, _, _):
+            return True
+        case _:
+            pass
+    match change_asked(gods, text, shown):
+        case Change.Name(_, _):
+            return first_among(text, " call rename name ") == words_of(text)[0]
+        case _:
+            return False

@@ -1,0 +1,28 @@
+import fs
+import os
+from common.files import need_folder
+from common.problem import Problem
+
+# Gives the folder where John keeps everything.
+# Needed because the book and the options must be found again next time.
+manual fn home() -> str raises Problem:
+    const chosen: Optional[str] = os.env("JOHN_HOME")
+    if chosen is not None and chosen != "":
+        return chosen
+    const user: Optional[str] = os.env("HOME")
+    if user is None:
+        raise Problem(message="The home folder cannot be found. Say where to keep the stories with JOHN_HOME.")
+    return fs.join(&user, ".john")
+
+# Gives the address of the program that holds the model, or nothing when John loads the model.
+# Needed when several programs share one model, as in containers.
+manual fn model_address() -> str:
+    const given: Optional[str] = os.env("JOHN_AI")
+    return given if given is not None else ""
+
+# Gets the name of a file, gives its path in John's folder.
+# Needed for the book and the options.
+manual fn home_file(name: &str) -> str raises Problem:
+    const folder: str = check home()
+    check need_folder(&folder)
+    return fs.join(&folder, name)

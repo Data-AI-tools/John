@@ -1,0 +1,57 @@
+from believing.principle import Principle
+from common.problem import Problem
+from common.sentences import continued
+from telling.fate import Fate, Turn
+from telling.reading_fate import fate_in
+from telling.story import Story
+from telling.telling import gods_lines, known_lines, to_chapter, told_before
+from thinking.brain import Brain
+from thinking.prompt import writing_prompt
+from thinking.reading import is_borrowed, tidy
+from thinking.wording import LONGEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most pieces of words a fate takes, and a chapter; how freely both are written.
+comptime MOST: size = 230
+comptime CHAPTER: size = 220
+comptime CALM: f32 = 0.5
+comptime FREE: f32 = 0.7
+
+# Gets a story, the steps already told, the ending that can no longer happen, what changed and how many steps to
+# write, gives what comes next. Needed for the first fate, for each one fought for, and for what follows an ending.
+manual fn foretell(model: &Brain, story: &Story, gods: &vector[Principle], before: &vector[Turn], old: &str, changed: &str, count: size) -> Fate raises Problem:
+    mut text: str = f"{on_one_line(&story.situation, LONGEST)}\nGods:{gods_lines(gods, &story.gods)}{known_lines(story)}"
+    if len(before) > 0:
+        text += f"\nAlready told: {told_before(before, len(before))}"
+    if old != "":
+        text += f"\nOld ending: {old}"
+    if changed != "":
+        text += f"\nBut this time: {on_one_line(changed, LONGEST)}"
+    text += f"\nTurns: {count}\n"
+    for freedom in [CALM, FREE]:
+        const written: str = "Ending:" + check write_out(model, &writing_prompt("fates"), &text, "Ending:", MOST, freedom)
+        const fate: Fate = fate_in(&written, &story.gods, count)
+        if not is_borrowed(&written, &text) and fate.ending != "" and len(fate.turns) > 0:
+            return fate
+    raise Problem(message="The threads are tangled, I can't see the end of this one. Ask me again?")
+
+# Gets a story and the place of a step in its last fate, gives the chapter that tells it.
+# Needed one at a time; a change opens its chapter as it was said, or the model tells something else.
+manual fn tell_chapter(model: &Brain, story: &Story, gods: &vector[Principle], fate: &Fate, at: size) -> str raises Problem:
+    const start: str = f"This time, {continued(&fate.turns[at].event)}." if fate.turns[at].changed else ""
+    const written: str = start + check write_out(model, &writing_prompt("chapters"), &to_chapter(story, gods, fate, at), &start, CHAPTER, FREE)
+    mut paragraphs: vector[str] = []
+    for line in written.replace("*", "").split("\n"):
+        if line.strip() != "" and not line.strip().starts_with("Chapter "):
+            paragraphs.push(tidy(&line))
+    if len(paragraphs) == 0:
+        raise Problem(message="I lost my voice for a moment. Shall we go on?")
+    return whole_sentences(&"\n\n".join(&paragraphs))
+
+# Gets a chapter, gives it without a last sentence cut on the way.
+# Needed because the model stops after so many words, finished or not.
+manual fn whole_sentences(text: &str) -> str:
+    mut kept: str = text.copy()
+    while kept != "" and not (kept.ends_with(".") or kept.ends_with("!") or kept.ends_with("?") or kept.ends_with("\"") or kept.ends_with("”")):
+        kept = kept[:len(kept) - 1]
+    return kept if len(kept) * 2 > len(text) else text.copy()

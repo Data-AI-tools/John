@@ -1,0 +1,73 @@
+from testing import equal, expect
+from believing.asking_change import Change, change_asked
+from believing.changing import forget_god, rename
+from believing.god import Persona
+from believing.naming import own_name, start_of_name
+from believing.pantheon import gods_named, tie
+from believing.principle import Principle
+from telling.fate import Fate, Turn
+from telling.story import Story
+
+# Gives two gods.
+# Needed by the checks below.
+managed fn two() -> vector[Principle]:
+    lyra = Principle(principle="People need attention", personification=Persona(name="Lyra", archetype="lover"))
+    eryn = Principle(principle="Fear pushes people away", personification=Persona(name="Eryn", archetype="shadow"))
+    return [lyra, eryn]
+
+# Gets a message and whether Lyra is shown, gives the change it asks for in a few words.
+# Needed to compare changes.
+managed fn asked(text: str, shown: bool) -> str:
+    match change_asked(two(), text, 0 if shown else None):
+        case Change.Name(at, name):
+            return f"{at} is {name}"
+        case Change.Bond(first, second, kind):
+            return f"{first} {kind} {second}"
+        case Change.Archetype(at, archetype):
+            return f"{at} the {archetype}"
+        case Change.Nature(at):
+            return f"{at} otherwise"
+        case Change.Unclear:
+            return "?"
+
+# Checks what is understood of a change without the model.
+# Needed because the gods belong to who believes in them.
+@test
+managed fn asking():
+    equal(asked("Eryn is the mother of Lyra", False), "1 parent 0")
+    equal(asked("she and Eryn hate each other", True), "0 rival 1")
+    equal(asked("call her Maren.", True), "0 is Maren")
+    equal(asked("rename Eryn to Tova", True), "1 is Tova")
+    equal(asked("she should be the Trickster", True), "0 the trickster")
+    equal(asked("make Eryn less cold", True), "1 otherwise")
+    equal(asked("make her kinder", False), "?")
+
+# Checks that a tie is seen from both sides, and follows a new name or a departure.
+# Needed because the stories rest on them.
+@test
+managed fn ties():
+    gods = two()
+    tie(gods, 0, 1, "parent", "Lyra bore Eryn.")
+    tie(gods, 0, 1, "rival", "Lyra fights Eryn.")
+    tie(gods, 1, 0, "child", "Lyra bore Eryn.")
+    equal(len(gods[0].relationships), 1)
+    equal(gods[0].relationships[0].relationship + gods[1].relationships[0].relationship, "childparent")
+    stories = [Story(title="a", situation="b", gods=["Lyra"], fates=[Fate(ending="c", turns=[Turn(when="d", god="Lyra", event="e", chapter="Lyra smiles.")])])]
+    rename(gods, stories, 0, "Maren")
+    equal(gods[1].relationships[0].god + gods[1].relationships[0].story, "MarenMaren bore Eryn.")
+    equal(stories[0].gods[0] + stories[0].fates[0].turns[0].god + stories[0].fates[0].turns[0].chapter, "MarenMarenMaren smiles.")
+    forget_god(gods, 0)
+    equal(len(gods), 1)
+    equal(len(gods[0].relationships), 0)
+
+# Checks that no god takes a known name, or the name of another.
+# Needed because a god is found by its name.
+@test
+managed fn names():
+    gods = two()
+    equal(own_name("Kalindra, the bright", "Kal", gods), "Kalindra")
+    equal(own_name("Zeus", "Kal", gods), "Kalandros")
+    equal(own_name("lyra", "Lyr", gods), "Lyrandros")
+    expect(start_of_name(gods) != "Ery")
+    equal(len(gods_named(gods, "Eryn, then Lyra")), 2)
+    equal(gods_named(gods, "Eryn, then Lyra")[0], 1)

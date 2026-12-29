@@ -1,0 +1,46 @@
+from believing.kinds import archetype_said, kind_said
+from believing.pantheon import gods_named
+from believing.principle import Principle
+from common.words import capital, words_of
+
+# What somebody wants to change in the gods, read from their words.
+manual enum Change:
+    Name(at: size, name: str)
+    Bond(first: size, second: size, kind: str)
+    Archetype(at: size, archetype: str)
+    Nature(at: size)
+    Unclear
+
+# Gets the principles, a message and the god just talked about, if any, gives what changes.
+# Needed because names, ties and archetypes are sure enough to do without the model.
+manual fn change_asked(gods: &vector[Principle], text: &str, shown: Optional[size]) -> Change:
+    const named: vector[size] = gods_named(gods, text)
+    const words: vector[str] = words_of(text)
+    const kind: str = kind_said(&words)
+    if kind != "" and len(named) >= 2:
+        return Change.Bond(named[0], named[1], kind)
+    if kind != "" and len(named) == 1 and shown is not None and named[0] != shown:
+        return Change.Bond(shown, named[0], kind)
+    mut at: Optional[size] = shown
+    if len(named) > 0:
+        at = named[0]
+    if at is None:
+        return Change.Unclear
+    const name: str = name_said(text)
+    if name != "":
+        return Change.Name(at, name)
+    const archetype: str = archetype_said(&words)
+    return Change.Archetype(at, archetype) if archetype != "" else Change.Nature(at)
+
+# Gets a message such as “call her Lyra”, gives the name, or nothing.
+# Needed because a name is taken as it is.
+priv manual fn name_said(text: &str) -> str:
+    const words: vector[str] = text.replace(",", " ").replace(".", " ").replace("!", " ").replace("“", " ").replace("”", " ").replace("\"", " ").split()
+    for i in range(len(words)):
+        if f" {words[i].lower()} " in " call name rename called named " and i + 1 < len(words):
+            const word: str = words[len(words) - 1].copy()
+            const small: bool = word.lower() == word
+            const close: bool = len(words) - i <= 5
+            if close and (not small or len(words) - i <= 3) and f" {word.lower()} " not in " it her him this that name god better else something ":
+                return capital(&word)
+    return ""

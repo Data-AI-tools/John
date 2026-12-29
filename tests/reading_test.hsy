@@ -1,0 +1,33 @@
+from testing import equal, expect
+from telling.reading_fate import fate_in
+from thinking.foretelling import whole_sentences
+from thinking.reading import first_sentences, line_after, numbered
+
+# Checks what is kept of what the model writes.
+# Needed because it is never trusted.
+@test
+managed fn lines():
+    text = "Name: **Lyra**\nNature: A woman — tall.\n\n1. First\n2.\n3. Third | x\n12 men"
+    equal(line_after(text, "Name"), "Lyra")
+    equal(line_after(text, "nature"), "A woman, tall.")
+    equal(line_after(text, "Voice"), "")
+    equal("/".join(numbered(text)), "First/Third | x")
+    equal(first_sentences("there. You felt it! Go on. More.", 2), "There. You felt it!")
+
+# Checks that a fate only holds whole steps, moved by gods of the story.
+# Needed because each step becomes a chapter.
+@test
+managed fn fates():
+    fate = fate_in("Ending: They part.\n1. Today | LYRA | He calls.\n2. broken\n3. Later | Zeus | She leaves.\n4. Last | Lyra | Extra.", ["Lyra", "Eryn"], 2)
+    equal(fate.ending, "They part.")
+    equal(len(fate.turns), 2)
+    equal(fate.turns[0].god + fate.turns[1].god, "LyraEryn")
+    equal(len(fate_in("nothing", [], 4).turns), 0)
+
+# Checks that a chapter ends with a whole sentence.
+# Needed because the model can be stopped on the way.
+@test
+managed fn endings():
+    equal(whole_sentences("He stays. She smiles. And th"), "He stays. She smiles.")
+    equal(whole_sentences("no end at all"), "no end at all")
+    expect(whole_sentences("") == "")

@@ -1,0 +1,80 @@
+from answering.god_card import god_card, god_with_choices
+from answering.reply import Reply
+from answering.writing import ask_for, choice, reply_with
+from believing.god import Persona, Tie
+from believing.pantheon import tie
+from believing.principle import Principle
+from common.problem import Problem
+from common.words import capital, inside
+from storing.book_file import load_book, save_book
+from telling.book import Book, waiting_god
+from thinking.brain import Brain
+from thinking.imagining import imagine
+from thinking.tying import find_ties
+from thinking.wording import LONGEST, on_one_line
+
+# The most principles taken from one message; each god takes the model a while.
+comptime AT_ONCE: size = 6
+
+# Gets a message that holds principles, one or several, keeps them, and has the first god imagined.
+# Needed because people give them in a bunch; a line or a sentence is a principle.
+manual fn answer_principles(text: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    mut added: size = 0
+    for line in text.replace(";", "\n").replace(". ", "\n").replace("! ", "\n").split("\n"):
+        const said: str = principle_in(&line)
+        if said != "" and added < AT_ONCE and not is_known(&book, &said):
+            book.principles.push(Principle(principle=said, personification=Persona()))
+            added += 1
+    check save_book(&book)
+    if waiting_god(&book) is None:
+        return reply_with("That one is already with us. Tell me something else you believe?")
+    return check answer_wake(model)
+
+# Has the next god who waits imagined and tied to the others, shows it, and goes on if some are left.
+# Needed one at a time, so that each god is seen as soon as it is born.
+manual fn answer_wake(model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: Optional[size] = waiting_god(&book)
+    if at is None:
+        return reply_with("Everyone is here.")
+    book.principles[at].personification = check imagine(model, &book.principles, at, "", "")
+    tie_back(&mut book.principles, at)
+    check find_ties(model, &mut book.principles, at)
+    check save_book(&book)
+    if waiting_god(&book) is not None:
+        mut reply: Reply = god_card(&book.principles[at])
+        reply.then = ask_for("wake", "", "")
+        return reply
+    mut last: Reply = god_with_choices(&book.principles[at])
+    if book.situation != "":
+        last.note = "Now I can look at what you asked me. Shall we?"
+        last.choices.insert(0, choice("situation", "Yes, tell me", "Yes, tell me", "", &book.situation))
+        last.following = ask_for("ready", "", &book.situation)
+    return last
+
+# Gets the principles and the place of a god just born, writes its name in the ties prepared for it.
+# Needed for the gods beneath another one, tied before they have a name.
+priv manual fn tie_back(gods: &mut vector[Principle], at: size):
+    const prepared: vector[Tie] = gods[at].relationships.copy()
+    for one in &prepared:
+        for i in range(len(gods)):
+            if gods[i].principle == one.principle and one.relationship == "child":
+                tie(gods, at, i, "parent", &f"{gods[i].personification.name} was born of {gods[at].personification.name}.")
+
+# Gets a line, gives the principle it holds, without what comes before it.
+# Needed because people write “I believe that” or number their lines.
+priv manual fn principle_in(line: &str) -> str:
+    mut said: str = on_one_line(line, LONGEST)
+    for start in ["- ", "* ", "1. ", "2. ", "3. ", "4. ", "5. ", "6. ", "1) ", "2) ", "3) ", "i believe that ", "i believe ", "i think that ", "i think ", "and ", "also, ", "new principle: ", "principle: "]:
+        if said.lower().starts_with(&start):
+            said = said.byte_slice(byte_len(start), byte_len(said)).strip()
+    return capital(&inside(&said)) if len(said) > 2 else ""
+
+# Gets the book and a principle, tells if it is already there.
+# Needed so that no principle becomes two gods.
+manual fn is_known(book: &Book, said: &str) -> bool:
+    for one in &book.principles:
+        if one.principle.lower() == said.lower():
+            return True
+    return False

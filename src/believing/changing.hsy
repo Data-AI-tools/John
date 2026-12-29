@@ -1,0 +1,46 @@
+from believing.principle import Principle
+from believing.god import Tie
+from telling.story import Story
+
+# Gets everything there is, a place and a new name, gives this name to the god there, and wherever it is written.
+# Needed because its ties and the stories speak of it.
+manual fn rename(gods: &mut vector[Principle], stories: &mut vector[Story], at: size, name: &str):
+    const before: str = gods[at].personification.name.copy()
+    gods[at].personification.name = name.copy()
+    for i in range(len(gods)):
+        for j in range(len(gods[i].relationships)):
+            const said: str = renamed(&gods[i].relationships[j].story, &before, name)
+            gods[i].relationships[j].story = said
+            if gods[i].relationships[j].god == before:
+                gods[i].relationships[j].god = name.copy()
+    for i in range(len(stories)):
+        rename_in(&mut stories[i], &before, name)
+
+# Gets a story and two names, writes the second one instead of the first.
+# Needed so that a story told goes on with the same gods.
+priv manual fn rename_in(story: &mut Story, before: &str, name: &str):
+    for i in range(len(story.gods)):
+        if story.gods[i] == before:
+            story.gods[i] = name.copy()
+    for i in range(len(story.fates)):
+        for j in range(len(story.fates[i].turns)):
+            const chapter: str = renamed(&story.fates[i].turns[j].chapter, before, name)
+            story.fates[i].turns[j].chapter = chapter
+            if story.fates[i].turns[j].god == before:
+                story.fates[i].turns[j].god = name.copy()
+
+# Gets a text and two names, gives it with the second one instead of the first.
+# Needed apart because an empty name is everywhere.
+priv manual fn renamed(text: &str, before: &str, name: &str) -> str:
+    return text.replace(before, name) if before != "" else text.copy()
+
+# Gets the principles and a place, takes away the principle there and the ties to its god.
+# Needed when somebody no longer believes in it.
+manual fn forget_god(gods: &mut vector[Principle], at: size):
+    const gone: Principle = gods.remove(at)
+    for i in range(len(gods)):
+        mut kept: vector[Tie] = []
+        for one in &gods[i].relationships:
+            if one.principle != gone.principle:
+                kept.push(one.copy())
+        gods[i].relationships = kept

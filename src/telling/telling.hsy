@@ -1,0 +1,66 @@
+from believing.pantheon import god_position
+from believing.principle import Principle
+from common.words import capital, inside
+from telling.fate import Fate, Turn
+from telling.story import Story
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+
+# The most steps already told that the model reads again; more would take long to read.
+comptime BEFORE: size = 4
+
+# Gets the principles and names of gods, gives them in one line, each with its principle.
+# Needed wherever the model only has to know who they are.
+manual fn gods_line(gods: &vector[Principle], names: &vector[str]) -> str:
+    mut parts: vector[str] = []
+    for name in names:
+        const at: Optional[size] = god_position(gods, name)
+        if at is not None:
+            parts.push(f"{name} ({inside(&on_one_line(&gods[at].principle, SHORTEST))})")
+    return ", ".join(&parts)
+
+# Gets the principles and names of gods, gives a line for each: archetype, principle and rivals.
+# Needed to decide a fate, since rivals are what makes it turn.
+manual fn gods_lines(gods: &vector[Principle], names: &vector[str]) -> str:
+    mut lines: str = ""
+    for name in names:
+        const at: Optional[size] = god_position(gods, name)
+        if at is None:
+            continue
+        lines += f"\n{name}, The {capital(&gods[at].personification.archetype)}: {inside(&on_one_line(&gods[at].principle, SHORTEST))}."
+        for one in &gods[at].relationships:
+            if one.relationship == "rival" and one.god in names:
+                lines += f" Rival of {one.god}."
+    return lines
+
+# Gets a story, gives what is known of its mortals.
+# Needed so that the story is about them and nobody else.
+manual fn known_lines(story: &Story) -> str:
+    mut lines: str = ""
+    for one in &story.known:
+        if one.answer != "":
+            lines += f"\n{one.question} {one.answer}"
+    return "\nKnown:" + lines if lines != "" else ""
+
+# Gets the steps of a fate and how many come before, gives the last of them in a few sentences.
+# Needed because the model forgets everything from one chapter to the next.
+manual fn told_before(turns: &vector[Turn], count: size) -> str:
+    mut parts: vector[str] = []
+    for i in range(count - BEFORE if count > BEFORE else 0, count):
+        parts.push(turns[i].event.copy())
+    return " ".join(&parts)
+
+# Gets a story, the god of a turn, what its chapter is, gives what the model reads to write it.
+# Needed for each chapter.
+manual fn to_chapter(story: &Story, gods: &vector[Principle], fate: &Fate, at: size) -> str:
+    const turn: Turn = fate.turns[at].copy()
+    mut text: str = f"{on_one_line(&story.situation, LONGEST)}{known_lines(story)}\nMortals: {", ".join(&story.mortals)}"
+    if at > 0:
+        text += f"\nAlready told: {told_before(&fate.turns, at)}"
+    text += f"\nChapter {at + 1} of {len(fate.turns)}: {"This time, it truly happens:" if turn.changed else turn.when + "."} {turn.event}"
+    if at + 1 == len(fate.turns):
+        text += f"\nIt ends like this: {fate.ending}"
+    text += f"\nThe god who {"loses" if turn.changed else "pushes"}: {turn.god}"
+    const here: Optional[size] = god_position(gods, &turn.god)
+    if here is not None:
+        text += f", {inside(&gods[here].personification.nature)}. Voice: {gods[here].personification.tone}."
+    return text + "\n"

@@ -1,0 +1,18 @@
+from telling.fate import Fate
+
+# A question about the mortals and what was answered, empty until then.
+manual struct Known:
+    question: str
+    answer: str = ""
+
+# A situation, the mortals in it, the gods who weigh on it, what is known of the mortals, and every fate told,
+# the last one being the one that stands. `resisted` tells if the fate just held, `moments` where it could change.
+manual struct Story:
+    title: str
+    situation: str
+    mortals: vector[str] = []
+    gods: vector[str] = []
+    known: vector[Known] = []
+    fates: vector[Fate] = []
+    resisted: bool = False
+    moments: vector[str] = []

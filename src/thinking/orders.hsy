@@ -1,0 +1,42 @@
+from believing.pantheon import gods_named
+from believing.principle import Principle
+from common.words import first_among, words_of
+from thinking.numbering import number_of
+
+# Gets a message, tells if it asks for the JSON file.
+# Needed to answer at once, without the model.
+manual fn wants_export(text: &str) -> bool:
+    const words: vector[str] = words_of(text)
+    if len(words) > 8 or len(words) == 0:
+        return False
+    return words[0] == "export" or words[0] == "download" or "json" in words or ("export" in words and ("can" in words or "please" in words))
+
+# Gets a message, tells if it asks for the story without its images.
+# Needed to answer at once, without the model.
+manual fn wants_plain(text: &str) -> bool:
+    const plain: str = " ".join(&words_of(text))
+    return "plain words" in plain or "plain english" in plain or "in short" in plain or "sum it up" in plain
+
+# Gets a message and the principles, gives the name of the god it wants to be rid of, or nothing.
+# Needed only when the message starts with it: “remove Lyra” is clear, “Lyra removes his ring” is not.
+manual fn god_to_forget(text: &str, gods: &vector[Principle]) -> str:
+    const words: vector[str] = words_of(text)
+    const named: vector[size] = gods_named(gods, text)
+    if len(named) != 1 or len(words) > 6 or first_among(text, " remove delete drop erase forget ") != words[0]:
+        return ""
+    return gods[named[0]].personification.name.copy()
+
+# Gets a message and the moments shown, gives the one it picks, or nothing.
+# Needed because a number is enough to choose.
+manual fn moment_picked(text: &str, moments: &vector[str]) -> str:
+    const words: vector[str] = words_of(text)
+    if len(words) == 0 or len(words) > 5:
+        return ""
+    mut picked: str = ""
+    for word in &words:
+        const number: Optional[size] = number_of(word)
+        if number is not None and number > 0 and number <= len(moments):
+            picked = moments[number - 1].copy()
+        elif f" {word} " not in " the number one let try pull on here with pick i take go for ":
+            return ""
+    return picked

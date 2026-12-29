@@ -1,0 +1,9 @@
+from believing.god import Persona, Tie
+
+# Something the person believes about the world, the god it becomes, the ties of this god, and the principles
+# it rests on when Paul found some; it is saved and exported as it is. Without a name yet, the god waits to be imagined.
+manual struct Principle:
+    principle: str
+    personification: Persona
+    relationships: vector[Tie] = []
+    rests_on: vector[str] = []

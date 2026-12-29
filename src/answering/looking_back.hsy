@@ -1,0 +1,44 @@
+from answering.reply import Reply, Row
+from answering.story_answers import question_about
+from answering.telling_answers import show_fate
+from answering.writing import choice
+from believing.pantheon import god_position
+from common.problem import Problem
+from common.words import capital
+from storing.book_file import load_book, need_story
+from telling.book import Book
+from telling.fate import Fate
+from telling.story import Story
+from thinking.numbering import digits_of
+
+# Gets a story and the number of a fate, or nothing for the last one, shows it, or the question it waits for.
+# Needed to come back to a story.
+manual fn answer_open(title: &str, number: &str) -> Reply raises Problem:
+    const book: Book = check load_book()
+    const story: Story = book.stories[check need_story(&book, title)].copy()
+    if len(story.fates) == 0:
+        return question_about(&story, f"“{story.title}”. We were getting to know them.")
+    const last: size = len(story.fates) - 1
+    const asked: Optional[size] = digits_of(number)
+    return show_fate(&story, min(&asked, last) if asked is not None else last)
+
+# Gets a story, tells in plain words what John predicts, and which principles lead there.
+# Needed because a story says it with images; it is read in the fate, without the model.
+manual fn answer_plain(title: &str) -> Reply raises Problem:
+    const book: Book = check load_book()
+    const story: Story = book.stories[check need_story(&book, title)].copy()
+    if len(story.fates) == 0:
+        return question_about(&story, "I can't say yet, I'm still getting to know them.")
+    const fate: Fate = story.fates[len(story.fates) - 1].copy()
+    mut reply: Reply = Reply(title=fate.ending.copy(), story=story.title.copy())
+    for name in &story.gods:
+        mut events: vector[str] = []
+        for turn in &fate.turns:
+            if turn.god == name and not turn.changed:
+                events.push(turn.event.copy())
+        const at: Optional[size] = god_position(&book.principles, name)
+        if len(events) > 0:
+            reply.rows.push(Row(name=f"{capital(&book.principles[at].principle)} ({name})" if at is not None else name.copy(), text=" ".join(&events)))
+    reply.note = "It is the likeliest path I see, not a certainty."
+    reply.choices.push(choice("moments", "What could change it?", "What could have been changed?", title, ""))
+    return reply

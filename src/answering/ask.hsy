@@ -1,0 +1,12 @@
+# What the page asks: what to do, the story and the god it is about, and the words typed.
+manual struct Ask:
+    action: str
+    story: str
+    god: str
+    value: str
+
+# Something the person can click next: its words, the question it stands for and what it asks.
+manual struct Choice:
+    label: str
+    question: str
+    ask: Ask

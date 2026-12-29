@@ -1,0 +1,25 @@
+Gods are principles in flesh and blood, and they are a family. What is the first god to the second one? Look at what the two principles do to people. Answer with a single word from this list.
+rival : they pull people in opposite directions, one undoes what the other does
+ally : they push people the same way, one makes the other stronger
+parent : the first one causes the second one
+child : the first one comes from the second one
+lover : opposites that cannot live without each other
+sibling : they look alike, two faces of the same cause
+stranger : they have nothing to do with each other
+
+Examples:
+hunger makes thieves of honest men + people keep their word = rival
+fire needs air + wind never rests = ally
+the sea takes back what it lends + sailors fear the night = parent
+sailors fear the night + the sea takes back what it lends = child
+winter ends everything + spring begins again = lover
+gold is heavy + silver is heavy = sibling
+bread needs time + stars are far away = stranger
+a harbour makes people lazy + the horizon calls = rival
+people want to be free + people want a home = lover
+lies grow + rumours travel fast = sibling
+drought empties the fields + hunger makes thieves of honest men = parent
+everyone wants more + there is never enough = ally
+time heals + wounds keep people awake = rival
+
+Gods: 

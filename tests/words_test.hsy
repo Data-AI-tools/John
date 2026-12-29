@@ -1,0 +1,46 @@
+from testing import equal, expect
+from believing.god import Persona
+from believing.principle import Principle
+from common.sentences import continued
+from common.words import inside, is_named, words_of
+from thinking.fighting import change_in
+from thinking.hearing import is_skip, is_start
+from thinking.orders import god_to_forget, moment_picked, wants_export, wants_plain
+
+# Checks how words are compared.
+# Needed because everything read without the model rests on it.
+@test
+managed fn words():
+    equal(" ".join(words_of("Lyra's sister, “Eryn”!")), "lyra sister eryn")
+    expect(is_named("Is Al there?", "al") and not is_named("also", "Al") and not is_named("a", ""))
+    equal(inside("People need attention."), "people need attention")
+    equal(inside("I am late!"), "I am late")
+
+# Checks that a push becomes something that happened.
+# Needed because it is told as a chapter.
+@test
+managed fn changes():
+    equal(change_in("What if Steven had called?"), "Steven had called.")
+    equal(change_in("ok and what if she stays ?"), "She stays.")
+    equal(change_in("Brenda is stronger than that"), "Brenda is stronger than that.")
+
+# Checks how a change goes on after a few words.
+# Needed because names keep their capital.
+@test
+managed fn sentences():
+    equal(continued("Steven had called.") + "/" + continued("She stays."), "Steven had called/she stays")
+
+# Checks the orders that need no model.
+# Needed so that they are never taken for something else.
+@test
+managed fn orders():
+    gods = [Principle(principle="People need attention", personification=Persona(name="Lyra"))]
+    equal(god_to_forget("remove Lyra please", gods), "Lyra")
+    equal(god_to_forget("Lyra would never forget him", gods), "")
+    expect(wants_export("export this") and not wants_export("Lena wants to export wine to Spain, will it work for her?"))
+    expect(wants_plain("Tell me in plain words") and not wants_plain("what if she explains?"))
+    moments = ["She calls.", "He stays."]
+    equal(moment_picked("the second one", moments), "He stays.")
+    equal(moment_picked("let's try 1", moments), "She calls.")
+    equal(moment_picked("3", moments) + moment_picked("two people meet", moments), "")
+    expect(is_skip("I don't know.") and is_start("Just tell the story!") and not is_skip("I don't know him well, but he drinks"))

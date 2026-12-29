@@ -1,0 +1,49 @@
+import fs
+from testing import equal, expect
+from believing.god import Persona, Tie
+from believing.principle import Principle
+from common.problem import Problem
+from exporting.exporting import json_file, only_story
+from exporting.importing import book_in
+from telling.book import Book
+from telling.story import Story
+
+# Gets a text, tells if it is refused as a file.
+# Needed by the checks of bad files.
+managed fn refused(text: str) -> bool:
+    try:
+        book_in(text)
+    except Problem as e:
+        return e.message != ""
+    return False
+
+# Checks that everything comes back as it left, and that a story leaves with its gods only.
+# Needed because other tools read these files.
+@test
+managed fn exported():
+    lyra = Principle(principle="People need \"attention\"", personification=Persona(name="Lyra", tone="soft"), relationships=[Tie(god="Eryn", relationship="rival")])
+    eryn = Principle(principle="Fear", personification=Persona(name="Eryn"))
+    book = Book(principles=[lyra, eryn], stories=[Story(title="What is a/b?", situation="s", gods=["Lyra", "Gone"])])
+    file = json_file(book, "What is a/b?")
+    equal(file.name, "what-is-a-b.json")
+    expect("\"personification\"" in file.text and "\"tone\": \"soft\"" in file.text and "\"relationship\": \"rival\"" in file.text)
+    back = book_in(file.text)
+    equal(back.principles[0].principle, "People need \"attention\"")
+    equal(back.stories[0].gods[0], "Lyra")
+    equal(len(only_story(book, 0).principles), 1)
+
+# Checks that a concept of Paul becomes principles, with what they rest on.
+# Needed because the tools feed each other.
+@test
+managed fn from_paul():
+    book = book_in(fs.load("tests/data/bread.json"))
+    equal(book.principles[1].principle, "Trapped gas: Bubbles kept inside make a crumb instead of a brick.")
+    expect(book.principles[1].rests_on[0].starts_with("Living yeast"))
+    equal(book.principles[0].personification.name, "")
+
+# Checks that a file that describes nothing useful is refused.
+# Needed because a file can come from anywhere.
+@test
+managed fn refusals():
+    expect(refused("hello") and refused("{}") and refused("{\"concept\":\"a\",\"principles\":[]}"))
+    expect(refused("{\"concept\":\"a\",\"principles\":[{\"name\":\" \"}]}") and refused("{\"stories\":[{\"title\":\"\",\"situation\":\"\"}]}"))

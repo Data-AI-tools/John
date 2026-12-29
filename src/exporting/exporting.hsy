@@ -1,0 +1,28 @@
+import json
+from believing.pantheon import god_position
+from exporting.handed_file import HandedFile
+from telling.book import Book
+
+# Gets a book and a name, gives the JSON file that describes it.
+# Needed to show the principles, their gods and the stories in any other tool.
+manual fn json_file(book: &Book, name: &str) -> HandedFile:
+    return HandedFile(name=f"{file_name(name)}.json", text=json.to_text(book, indent=2) + "\n")
+
+# Gets a book and the place of a story, gives a book with this story and its gods only.
+# Needed to share one story.
+manual fn only_story(book: &Book, at: size) -> Book:
+    mut one: Book = Book(stories=[book.stories[at].copy()])
+    for name in &book.stories[at].gods:
+        const here: Optional[size] = god_position(&book.principles, name)
+        if here is not None:
+            one.principles.push(book.principles[here].copy())
+    return one
+
+# Gets a title, gives a name that every system accepts for a file.
+# Needed because a title can hold any character.
+priv manual fn file_name(name: &str) -> str:
+    mut kept: str = name.lower()
+    for mark in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|", ".", "'", "’", "“", "”", ",", "\t"]:
+        kept = kept.replace(&mark, " ")
+    kept = "-".join(&kept.split())
+    return kept if kept != "" else "story"

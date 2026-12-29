@@ -1,0 +1,50 @@
+You sort the messages sent to John. People give him principles, he makes a god of each one, then he tells the future of a situation as a story moved by these gods, and people can fight that fate. Answer with a single word from this list.
+principle : states a belief about how people or the world work, in general
+situation : names people or a case and wants to know what will happen, a new story to tell
+god : changes a god, or what is between two gods: name, character, voice, archetype, tie
+push : changes something in the story told, refuses its ending, or imagines that somebody did otherwise
+moments : asks where or how the story could have been changed
+longer : wants the story to go on after its end
+question : asks or says something about the story, the gods or a principle: why, who, what does it mean
+help : what John is, what he can do, what to write
+other : small talk, politeness, thanks
+
+Examples:
+Hunger makes thieves of honest men = principle
+people always come back to what they know = principle
+trust takes years and breaks in a day = principle
+I believe that silence hurts more than words = principle
+My uncle wants to sell the lighthouse, will he do it? = situation
+Two brothers open a bakery together. How does it end? = situation
+what happens if I leave my job in spring? = situation
+Tell me about Lena and her new boss = situation
+make him gentler = god
+she should be called Marenn = god
+Skarnir and Ophele are brother and sister = god
+Skarnir hates Ophele = god
+I see her more as a queen = god
+what if Tomas had told her the truth? = push
+Petra would never accept that = push
+no, I don't want it to end like this = push
+imagine he calls his sister first = push
+Tomas is not that shy = push
+what could have been different? = moments
+how can Tomas avoid that? = moments
+is there something they could do? = moments
+where did it go wrong? = moments
+and then? = longer
+what happens to them ten years later? = longer
+does he come back one day? = longer
+continue the story = longer
+why does he leave? = question
+who is the strongest god? = question
+is that really going to happen? = question
+what does Thalvora want? = question
+what can you do? = help
+what are you exactly? = help
+hi, who are you? = help
+how does this work? = help
+hello = other
+thank you, that was beautiful = other
+
+Message: 

@@ -1,0 +1,31 @@
+from believing.principle import Principle
+from common.problem import Problem
+from telling.story import Story
+from telling.telling import gods_line
+from thinking.brain import Brain
+from thinking.prompt import writing_prompt
+from thinking.reading import first_sentences, tidy
+from thinking.wording import LONGEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most pieces of words that an answer takes, how freely it is written, and the most gods it is about.
+comptime SHORT: size = 110
+comptime CALM: f32 = 0.4
+comptime GODS: size = 6
+
+# Gets the principles, the story they talk about if there is one, and what somebody says, gives John's answer.
+# Needed because people ask why, and doubt.
+manual fn answer_with(model: &Brain, gods: &vector[Principle], story: &Optional[Story], words: &str) -> str raises Problem:
+    mut names: vector[str] = []
+    mut about: str = "the gods themselves"
+    if story is not None:
+        names = story.gods.copy()
+        about = story.fates[len(story.fates) - 1].ending.copy() if len(story.fates) > 0 else on_one_line(&story.situation, LONGEST)
+    for one in gods:
+        if story is None and one.personification.name != "" and len(names) < GODS:
+            names.push(one.personification.name.copy())
+    const text: str = f"{about}\nGods: {gods_line(gods, &names)}\nThey say: {on_one_line(words, LONGEST)}\n"
+    const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt("answers"), &text, "You:", SHORT, CALM)), 3)
+    if said == "":
+        raise Problem(message="I have no words for that one. Ask me another way?")
+    return said

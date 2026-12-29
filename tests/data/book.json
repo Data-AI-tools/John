@@ -1,0 +1,137 @@
+{
+  "principles": [
+    {
+      "principle": "People need attention",
+      "personification": {
+        "name": "Lyra",
+        "archetype": "lover",
+        "nature": "A woman who carries a lamp.",
+        "tone": "soft",
+        "wants": "She wants to be seen."
+      },
+      "relationships": [
+        {
+          "god": "Eryn",
+          "principle": "Fear pushes people away",
+          "relationship": "rival",
+          "story": "Eryn blows out the lamp Lyra lights."
+        }
+      ],
+      "rests_on": [
+        "Being seen: a face that turns to us calms us"
+      ]
+    },
+    {
+      "principle": "Fear pushes people away",
+      "personification": {
+        "name": "Eryn",
+        "archetype": "shadow",
+        "nature": "A woman who carries a lamp.",
+        "tone": "soft",
+        "wants": "She wants to be seen."
+      },
+      "relationships": [
+        {
+          "god": "Lyra",
+          "principle": "People need attention",
+          "relationship": "rival",
+          "story": "Eryn blows out the lamp Lyra lights."
+        }
+      ],
+      "rests_on": []
+    }
+  ],
+  "stories": [
+    {
+      "title": "The Open Door",
+      "situation": "Ada and Ben are getting close",
+      "mortals": [
+        "Ada",
+        "Ben"
+      ],
+      "gods": [
+        "Lyra",
+        "Eryn"
+      ],
+      "known": [
+        {
+          "question": "What does Ada fear?",
+          "answer": "silence"
+        }
+      ],
+      "fates": [
+        {
+          "changed": "",
+          "ending": "Ben leaves.",
+          "turns": [
+            {
+              "when": "Today",
+              "god": "Lyra",
+              "event": "Ada calls Ben.",
+              "chapter": "Lyra waits at the bus stop.",
+              "changed": false
+            },
+            {
+              "when": "In spring",
+              "god": "Eryn",
+              "event": "Ben leaves.",
+              "chapter": "Eryn holds the door.",
+              "changed": false
+            }
+          ]
+        },
+        {
+          "changed": "Ben had stayed.",
+          "ending": "They part in spring.",
+          "turns": [
+            {
+              "when": "Today",
+              "god": "Lyra",
+              "event": "Ada calls Ben.",
+              "chapter": "Lyra waits at the bus stop.",
+              "changed": false
+            },
+            {
+              "when": "But this time",
+              "god": "Eryn",
+              "event": "Ben had stayed.",
+              "chapter": "Eryn lets go of the door.",
+              "changed": true
+            },
+            {
+              "when": "In spring",
+              "god": "Lyra",
+              "event": "They part.",
+              "chapter": "Lyra puts out her lamp.",
+              "changed": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The Empty Desk",
+      "situation": "Ada gets a new boss",
+      "mortals": [
+        "Ada"
+      ],
+      "gods": [
+        "Eryn"
+      ],
+      "known": [
+        {
+          "question": "What does Ada hide?",
+          "answer": ""
+        },
+        {
+          "question": "What does Ada do when she is tired?",
+          "answer": ""
+        },
+        {
+          "question": "Who does Ada call?",
+          "answer": ""
+        }
+      ]
+    }
+  ]
+}

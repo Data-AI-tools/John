@@ -1,0 +1,42 @@
+from believing.principle import Principle
+from telling.story import Story
+
+# Everything John remembers; it is saved and exported as it is. `situation` is one that waits for its gods.
+manual struct Book:
+    principles: vector[Principle] = []
+    stories: vector[Story] = []
+    situation: str = ""
+
+# Gets a book and a title, gives where the story with this title is.
+# Needed at the start of every request about a story.
+manual fn story_position(book: &Book, title: &str) -> Optional[size]:
+    for i in range(len(book.stories)):
+        if book.stories[i].title.lower() == title.lower():
+            return i
+    return None
+
+# Gets a book and a title, gives a title that no story has yet.
+# Needed because a story is found by its title.
+manual fn free_title(book: &Book, title: &str) -> str:
+    mut free: str = title.copy()
+    mut number: size = 2
+    while story_position(book, &free) is not None:
+        free = f"{title} ({number})"
+        number += 1
+    return free
+
+# Gets a book, gives where the first god who waits to be imagined is.
+# Needed to imagine them one after the other.
+manual fn waiting_god(book: &Book) -> Optional[size]:
+    for i in range(len(book.principles)):
+        if book.principles[i].personification.name == "":
+            return i
+    return None
+
+# Gets a book, gives how many gods there are, without those who wait.
+# Needed because a story takes at least one.
+manual fn count_gods(book: &Book) -> size:
+    mut count: size = 0
+    for one in &book.principles:
+        count += 0 if one.personification.name == "" else 1
+    return count

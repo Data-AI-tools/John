@@ -1,0 +1,60 @@
+import json
+from json import JsonError
+from believing.god import Persona
+from believing.principle import Principle
+from common.problem import Problem
+from exporting.paul_file import PaulConcept, PaulPrinciple
+from telling.book import Book
+
+# The longest principle a file can hold, in characters.
+comptime LONGEST: size = 400
+
+# Gets the text of a file, gives the book it describes, whether John or Paul wrote it.
+# Needed because what Paul finds can become John's gods.
+manual fn book_in(text: &str) -> Book raises Problem:
+    const concept: Optional[PaulConcept] = concept_in(text)
+    mut book: Book = Book()
+    if concept is not None:
+        for one in &concept.principles:
+            mut principle: Principle = Principle(principle=said_by(one), personification=Persona())
+            for under in &one.sub_principles:
+                principle.rests_on.push(said_by(under))
+            book.principles.push(principle)
+    else:
+        try:
+            book = check json.parse[Book](text)
+        except JsonError as e:
+            raise Problem(message=f"I can't read this file: {e.reason}. I know Paul's files, and my own.")
+    check need_whole(&book)
+    book.situation = ""
+    return book
+
+# Gets the text of a file, gives the concept in it if Paul wrote it.
+# Needed to tell his files from John's.
+priv manual fn concept_in(text: &str) -> Optional[PaulConcept]:
+    try:
+        return check json.parse[PaulConcept](text)
+    except JsonError as _e:
+        return None
+
+# Gets a principle of Paul, gives it in one sentence, “Name: statement”.
+# Needed because the name alone says little.
+priv manual fn said_by(one: &PaulPrinciple) -> str:
+    const statement: str = " ".join(&one.statement.split())
+    const whole: str = f"{one.name.strip()}: {statement}" if statement != "" else one.name.strip()
+    return whole[:LONGEST] if len(whole) > LONGEST else whole
+
+# Gets a book, refuses it when it holds nothing or something without a name.
+# Needed because a file can come from anywhere.
+priv manual fn need_whole(book: &Book) raises Problem:
+    if len(book.principles) == 0 and len(book.stories) == 0:
+        raise Problem(message="This file holds no principle and no story.")
+    for one in &book.principles:
+        if one.principle.strip() == "" or len(one.principle) > LONGEST:
+            raise Problem(message="A principle in this file is empty, or far too long.")
+    for story in &book.stories:
+        if story.title.strip() == "":
+            raise Problem(message="A story in this file has no title.")
+        for fate in &story.fates:
+            if len(fate.turns) == 0:
+                raise Problem(message=f"A fate of “{story.title}” is empty in this file.")

@@ -1,0 +1,26 @@
+import fs
+from common.files import load, save
+from common.problem import Problem
+from storing.places import home_file
+from telling.book import Book, story_position
+
+# Gives everything John remembers.
+# Needed because a story goes on another day.
+manual fn load_book() -> Book raises Problem:
+    const path: str = check home_file("book.json")
+    if not fs.exists(&path):
+        return Book()
+    return check load[Book](&path)
+
+# Gets the book, saves it.
+# Needed after each change.
+manual fn save_book(book: &Book) raises Problem:
+    check save(&check home_file("book.json"), book)
+
+# Gets the book and a title, gives where the story is, or says that there is none.
+# Needed because a story may have been deleted in another tab.
+manual fn need_story(book: &Book, title: &str) -> size raises Problem:
+    const at: Optional[size] = story_position(book, title)
+    if at is None:
+        raise Problem(message=f"I know no story called “{title}”.")
+    return at

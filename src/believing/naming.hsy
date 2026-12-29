@@ -1,0 +1,39 @@
+from believing.principle import Principle
+from common.words import capital
+
+# How names start, one after the other, so that no two gods sound the same.
+comptime STARTS: str = "Bry Kal Ery Vel Gry Lys Cor Hal Myr Dor Ael Syl Tor Ny Osk Phe"
+# Gods that people already know: John's are his own.
+comptime KNOWN: str = " phaethon brynja brynhild velos gryla zeus hera ares athena apollo artemis hermes hades eros psyche nyx nemesis eris gaia chronos cronus hecate selene helios thor odin loki freya freyja frigg baldr balder tyr heimdall hel hela fenrir skadi njord bragi idunn sif thalia clio calypso circe medusa pandora achilles orpheus morpheus hypnos dionysus poseidon demeter persephone aphrodite hephaestus hestia asteria astraea lyssa halia skarnir thalvora ophele "
+
+# Gets the principles there are, gives how the next name starts.
+# Needed because left alone, the model gives the same name twice.
+manual fn start_of_name(gods: &vector[Principle]) -> str:
+    const starts: vector[str] = STARTS.split()
+    for i in range(len(starts)):
+        const start: str = starts[(len(gods) * 5 + i) % len(starts)].copy()
+        mut free: bool = True
+        for one in gods:
+            free = free and not one.personification.name.starts_with(&start)
+        if free:
+            return start
+    return starts[len(gods) % len(starts)].copy()
+
+# Gets a name the model gave, how it had to start and the principles there are, gives a name nobody else has.
+# Needed because John's gods are neither Zeus nor twice the same.
+manual fn own_name(given: &str, start: &str, gods: &vector[Principle]) -> str:
+    const word: str = given.split(" ")[0].replace(",", "").replace(".", "").strip()
+    if len(word) > 2 and len(word) < 25 and is_free(&word, gods):
+        return capital(&word)
+    for end in ["andros", "entha", "mir", "ione", "avar", "issa", "orn", "eline"]:
+        if is_free(&(start + end), gods):
+            return start + end
+    return f"{start}andros {len(gods) + 1}"
+
+# Gets a name and the principles there are, tells if no god has it.
+# Needed because a god is found by its name.
+manual fn is_free(name: &str, gods: &vector[Principle]) -> bool:
+    for one in gods:
+        if one.personification.name.lower() == name.lower():
+            return False
+    return f" {name.lower()} " not in KNOWN

@@ -1,0 +1,74 @@
+from answering.ask import Ask
+from answering.birth_answers import answer_principles
+from answering.fighting_answers import answer_bend, answer_longer, answer_moments, answer_push
+from answering.god_answers import answer_change, answer_forget_god
+from answering.helping import about_john, small_talk, without_model
+from answering.looking_back import answer_plain
+from answering.reply import Reply
+from answering.sharing_answers import answer_export
+from answering.story_answers import answer_situation
+from answering.writing import reply_with
+from believing.pantheon import god_position
+from common.problem import Problem
+from storing.book_file import load_book
+from telling.book import Book, story_position
+from telling.story import Story
+from thinking.aim import Aim
+from thinking.brain import Brain
+from thinking.discussing import answer_with
+from thinking.ending import is_refusal
+from thinking.mind import Mind
+from thinking.orders import god_to_forget, moment_picked, wants_export, wants_plain
+from thinking.understanding import aim_of
+from thinking.waking import wake
+
+# Gets a message typed by hand, answers it, with the help of the model if it is not obvious.
+# Needed because people do not speak in commands.
+manual fn answer_message(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    const book: Book = check load_book()
+    if wants_export(&ask.value):
+        return check answer_export(&ask.story)
+    if wants_plain(&ask.value) and ask.story != "":
+        return check answer_plain(&ask.story)
+    const gone: str = god_to_forget(&ask.value, &book.principles)
+    if gone != "":
+        return check answer_forget_god(&gone, False)
+    if is_refusal(&ask.value):
+        return reply_with("Then let's leave it there. It's all kept, come back whenever you like.")
+    if not check wake(mind) or mind.model is None:
+        return without_model()
+    const story: Optional[Story] = story_of(&book, &ask.story)
+    if story is not None:
+        const picked: str = moment_picked(&ask.value, &story.moments)
+        if picked != "":
+            return check answer_bend(&ask.story, &picked, &mind.model)
+    return check answer_aim(ask, &book, &story, check aim_of(&mind.model, &ask.value, &book.principles, god_position(&book.principles, &ask.god), &story), &mind.model)
+
+# Gets a message, what it asks for and the story they are in, answers it.
+# Needed to give each request to who can answer it.
+priv manual fn answer_aim(ask: &Ask, book: &Book, story: &Optional[Story], aim: Aim, model: &Brain) -> Reply raises Problem:
+    match aim:
+        case Aim.Principle:
+            return check answer_principles(&ask.value, model)
+        case Aim.Situation:
+            return check answer_situation(&ask.value, model)
+        case Aim.God:
+            return check answer_change(&ask.god, &ask.value, model)
+        case Aim.Push:
+            return check answer_push(&ask.story, &ask.value, model)
+        case Aim.Moments:
+            return check answer_moments(&ask.story, model)
+        case Aim.Longer:
+            return check answer_longer(&ask.story, model)
+        case Aim.Help:
+            return about_john()
+        case Aim.Other:
+            return small_talk()
+        case Aim.Question:
+            return Reply(title="", note=check answer_with(model, &book.principles, story, &ask.value), story=ask.story.copy(), god=ask.god.copy())
+
+# Gets the book and a title, gives the story, or none.
+# Needed because the page may be on no story.
+priv manual fn story_of(book: &Book, title: &str) -> Optional[Story]:
+    const at: Optional[size] = story_position(book, title)
+    return book.stories[at].copy() if at is not None else None

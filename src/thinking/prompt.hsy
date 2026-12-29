@@ -1,0 +1,58 @@
+# What the model is told, once: how to sort a text among a few words, or, without words, how to write.
+# `short` tells if it sorts as well when the text is only to be completed, which is faster.
+manual struct Prompt:
+    name: str
+    rules: str
+    words: vector[str] = []
+    short: bool = False
+
+# Gives the ways to sort: what a message asks for, in the order of `Aim`, the archetype of a principle, the tie
+# between two, whether one weighs on a situation, whether a push changes a fate, and where it does.
+# Needed because the model is surest when it only has to choose.
+manual fn sorting_prompt(name: &str) -> Prompt:
+    if name == "archetypes":
+        return sorter(name, embed("archetypes.txt"), "mother father child lover hero shadow trickster sage ruler rebel orphan explorer creator judge healer destroyer")
+    if name == "bonds":
+        return sorter(name, embed("bonds.txt"), "rival ally parent child lover sibling stranger")
+    if name == "callings":
+        return sorter(name, embed("callings.txt"), "yes no")
+    if name == "struggles":
+        return sorter(name, embed("struggles.txt"), "holds breaks")
+    if name == "cuts":
+        return sorter(name, embed("cuts.txt"), "one two three four")
+    return sorter("requests", embed("requests.txt"), "principle situation god push moments longer question help other")
+
+# Gets a name, rules and words, gives the way to sort they make.
+# Needed by each of them.
+priv manual fn sorter(name: &str, owned rules: str, words: &str) -> Prompt:
+    return Prompt(name=name.copy(), rules=rules, words=words.split(), short=True)
+
+# Gives the ways to write: a god, its ties, questions, a fate, a chapter, a reply to a push, the moments where
+# a fate could change, and an answer.
+# Needed for all that John imagines.
+manual fn writing_prompt(name: &str) -> Prompt:
+    if name == "births":
+        return Prompt(name=name.copy(), rules=embed("births.txt"))
+    if name == "ties":
+        return Prompt(name=name.copy(), rules=embed("ties.txt"))
+    if name == "questions":
+        return Prompt(name=name.copy(), rules=embed("questions.txt"))
+    if name == "fates":
+        return Prompt(name=name.copy(), rules=embed("fates.txt"))
+    if name == "chapters":
+        return Prompt(name=name.copy(), rules=embed("chapters.txt"))
+    if name == "replies":
+        return Prompt(name=name.copy(), rules=embed("replies.txt"))
+    if name == "levers":
+        return Prompt(name=name.copy(), rules=embed("levers.txt"))
+    return Prompt(name="answers", rules=embed("answers.txt"))
+
+# Gives everything the model is told, the soonest needed first.
+# Needed to make a model read it ahead.
+manual fn all_prompts() -> vector[Prompt]:
+    mut prompts: vector[Prompt] = [sorting_prompt("requests"), sorting_prompt("archetypes"), writing_prompt("births"), sorting_prompt("bonds"), writing_prompt("ties"), sorting_prompt("callings")]
+    for name in ["questions", "fates", "chapters", "answers", "replies", "levers"]:
+        prompts.push(writing_prompt(&name))
+    prompts.push(sorting_prompt("struggles"))
+    prompts.push(sorting_prompt("cuts"))
+    return prompts

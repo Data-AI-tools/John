@@ -1,0 +1,68 @@
+from believing.principle import Principle
+from common.problem import Problem
+from common.words import capital, inside
+from telling.fate import Fate
+from telling.story import Story
+from telling.telling import gods_line, told_before
+from thinking.brain import Brain
+from thinking.prompt import Prompt, sorting_prompt, writing_prompt
+from thinking.reading import first_sentences, numbered, tidy
+from thinking.sorting import sort_text
+from thinking.wording import LONGEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most pieces of words a reply takes, and the moments; how freely they are written.
+comptime SHORT: size = 110
+comptime LONG: size = 130
+comptime CALM: f32 = 0.5
+# How many steps back a push can reach, one for each word of the “cuts” prompt.
+comptime REACH: size = 4
+# The ways people start before they say what changes.
+comptime STARTS: str = "but|and|ok|no,|so|yes,|what if|what would happen if|suppose that|suppose|imagine that|imagine|let's say that|let's say|if"
+
+# Gets what somebody pushes with, tells if it is enough to change the fate.
+# Needed because wishing is not acting: a fate that gives way to a wish is no fate.
+manual fn breaks_fate(model: &Brain, push: &str) -> bool raises Problem:
+    return check sort_text(model, &sorting_prompt("struggles"), &on_one_line(push, LONGEST)) == 1
+
+# Gets a fate and a push, gives the step where it enters the story.
+# Needed so that what was told before stays.
+manual fn step_of(model: &Brain, fate: &Fate, push: &str) -> size raises Problem:
+    mut prompt: Prompt = sorting_prompt("cuts")
+    const start: size = len(fate.turns) - REACH if len(fate.turns) > REACH else 0
+    prompt.words = prompt.words[:len(fate.turns) - start]
+    mut text: str = ""
+    for i in range(len(prompt.words)):
+        text += f"{prompt.words[i]}: {fate.turns[start + i].event}\n"
+    return start + check sort_text(model, &prompt, &f"{text}Change: {on_one_line(push, LONGEST)}")
+
+# Gets a story, a push and whether it breaks the fate, gives what John says of it.
+# Needed so that it feels like a fight, with John on the side of who fights.
+manual fn reply_to_push(model: &Brain, story: &Story, gods: &vector[Principle], push: &str, breaks: bool) -> str raises Problem:
+    const ending: str = story.fates[len(story.fates) - 1].ending.copy()
+    const text: str = f"{", ".join(&story.mortals)}\nEnding: {ending}\nGods: {gods_line(gods, &story.gods)}\nPush: {on_one_line(push, LONGEST)}\nFate: {"breaks" if breaks else "holds"}\n"
+    return first_sentences(&tidy(&check write_out(model, &writing_prompt("replies"), &text, "You:", SHORT, CALM)), 2 if breaks else 3)
+
+# Gets a story, gives the moments where one of its mortals could have changed its end.
+# Needed by who wants to fight and does not know where.
+manual fn moments_of(model: &Brain, story: &Story) -> vector[str] raises Problem:
+    const fate: Fate = story.fates[len(story.fates) - 1].copy()
+    const text: str = f"{", ".join(&story.mortals)}\nStory: {told_before(&fate.turns, len(fate.turns))}\nEnding: {fate.ending}\n"
+    const found: vector[str] = numbered(&("1." + check write_out(model, &writing_prompt("levers"), &text, "1.", LONG, CALM)))
+    if len(found) == 0:
+        raise Problem(message="I see no opening yet. Tell me yourself what somebody should have done.")
+    return found[:3] if len(found) > 3 else found
+
+# Gets a push such as “What if Steven had called?”, gives what is true from then on, “Steven had called”.
+# Needed because it becomes a step of the story.
+manual fn change_in(push: &str) -> str:
+    mut said: str = push.replace("’", "'").strip()
+    mut going: bool = True
+    while going:
+        going = False
+        for start in STARTS.split("|"):
+            if said.lower().starts_with(&(start + " ")):
+                said = said.byte_slice(byte_len(start), byte_len(said)).strip()
+                going = True
+    const plain: str = inside(&said)
+    return capital(&plain) + "."

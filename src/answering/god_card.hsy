@@ -1,0 +1,40 @@
+from answering.ask import Ask, Choice
+from answering.reply import Reply, Row
+from answering.writing import choice
+from believing.god import Persona
+from believing.principle import Principle
+from common.words import capital
+
+# Gets a principle and its god, shows who it is and its ties.
+# Needed each time a god is born, changes or is asked for.
+manual fn god_card(one: &Principle) -> Reply:
+    const god: Persona = one.personification.copy()
+    mut reply: Reply = Reply(title=f"{god.name}, the {capital(&god.archetype)}", god=god.name.copy())
+    reply.rows.push(Row(name=capital(&one.principle), text=god.nature.copy()))
+    if god.tone != "":
+        reply.rows.push(Row(name="Voice", text=capital(&god.tone)))
+    if god.wants != "":
+        reply.rows.push(Row(name="Wants", text=god.wants.copy()))
+    for tie in &one.relationships:
+        if tie.god != "":
+            reply.rows.push(Row(name=f"{capital(&tie.relationship)}: {tie.god}", text=tie.story.copy()))
+    return reply
+
+# Gets a principle and its god, adds what can be done with it.
+# Needed when the person looks at one god, not while several are being born.
+manual fn god_with_choices(one: &Principle) -> Reply:
+    const name: str = one.personification.name.copy()
+    mut reply: Reply = god_card(one)
+    reply.note = "Do you see somebody else? Tell me, and I'll change it."
+    reply.choices.push(button("reborn", "Imagine another", f"Imagine {name} another way", &name))
+    if len(one.rests_on) > 0:
+        reply.choices.push(button("roots", "Call the gods beneath", f"Call the gods beneath {name}", &name))
+    reply.choices.push(button("forget", "Let it go", f"Let {name} go", &name))
+    return reply
+
+# Gets an action, the words of a button, its question and a god, gives the button.
+# Needed because these are about a god, not a story.
+priv manual fn button(action: &str, owned label: str, owned question: str, name: &str) -> Choice:
+    mut made: Choice = choice(action, label, question, "", "")
+    made.ask = Ask(action=action.copy(), story="", god=name.copy(), value="")
+    return made

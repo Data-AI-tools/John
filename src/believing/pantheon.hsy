@@ -1,0 +1,49 @@
+from believing.god import Tie
+from believing.kinds import seen_back
+from believing.principle import Principle
+from common.words import is_named
+
+# Gets the principles and a name, gives where the god with this name is.
+# Needed at the start of every request about a god.
+manual fn god_position(gods: &vector[Principle], name: &str) -> Optional[size]:
+    for i in range(len(gods)):
+        if gods[i].personification.name != "" and gods[i].personification.name.lower() == name.lower():
+            return i
+    return None
+
+# Gets the principles and a message, gives where the gods it names are, in the order of the message.
+# Needed because “A is the mother of B” is not “B is the mother of A”.
+manual fn gods_named(gods: &vector[Principle], text: &str) -> vector[size]:
+    mut places: vector[size] = []
+    mut starts: vector[size] = []
+    for i in range(len(gods)):
+        const name: str = gods[i].personification.name.lower()
+        const at: Optional[size] = text.lower().find(&name)
+        if name == "" or at is None or not is_named(text, &name):
+            continue
+        mut rank: size = 0
+        while rank < len(starts) and starts[rank] < at:
+            rank += 1
+        starts.insert(rank, at)
+        places.insert(rank, i)
+    return places
+
+# Gets the principles, two places, what the first god is to the second one and what is between them, ties them.
+# Needed on both sides, so that no god forgets the other; an older tie between them is replaced.
+manual fn tie(gods: &mut vector[Principle], first: size, second: size, kind: &str, story: &str):
+    untie(gods, first, second)
+    const (one, two): (Principle, Principle) = (gods[first].copy(), gods[second].copy())
+    gods[second].relationships.push(Tie(god=one.personification.name.copy(), principle=one.principle.copy(), relationship=kind.copy(), story=story.copy()))
+    gods[first].relationships.push(Tie(god=two.personification.name.copy(), principle=two.principle.copy(), relationship=seen_back(kind), story=story.copy()))
+
+# Gets the principles and two places, cuts what ties the gods there.
+# Needed before another tie, or none.
+priv manual fn untie(gods: &mut vector[Principle], first: size, second: size):
+    for turn in range(2):
+        const (here, other): (size, size) = (first, second) if turn == 0 else (second, first)
+        const principle: str = gods[other].principle.copy()
+        mut kept: vector[Tie] = []
+        for one in &gods[here].relationships:
+            if one.principle != principle:
+                kept.push(one.copy())
+        gods[here].relationships = kept

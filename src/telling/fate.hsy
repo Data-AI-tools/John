@@ -1,0 +1,15 @@
+# One step of a story: when it happens, the god who pushes, what happens, and the chapter that tells it,
+# empty until then. `changed` marks the step where somebody fought the fate.
+manual struct Turn:
+    when: str
+    god: str
+    event: str
+    chapter: str = ""
+    changed: bool = False
+
+# How a situation turns out: what the person changed to get there, nothing for the first fate, the ending
+# in plain words, and the steps to it.
+manual struct Fate:
+    changed: str = ""
+    ending: str
+    turns: vector[Turn] = []

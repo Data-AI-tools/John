@@ -1,0 +1,49 @@
+from common.words import capital
+
+# Gets what the model wrote and the start of a line, such as “Voice”, gives what follows, or nothing.
+# Needed because what a model writes is never trusted: only known lines are kept.
+manual fn line_after(text: &str, start: &str) -> str:
+    for line in text.replace("*", "").split("\n"):
+        const plain: str = line.strip()
+        if plain.lower().starts_with(&(start.lower() + ":")):
+            return tidy(&plain.byte_slice(byte_len(start) + 1, byte_len(plain)))
+    return ""
+
+# Gets what the model wrote, gives what its numbered lines say, without the numbers.
+# Needed for everything that comes as a list.
+manual fn numbered(text: &str) -> vector[str]:
+    mut found: vector[str] = []
+    for line in text.replace("*", "").split("\n"):
+        const plain: str = line.strip()
+        const start: str = plain.split(" ")[0]
+        if len(start) == 2 and start.ends_with(".") and start >= "1." and start <= "9.":
+            const said: str = tidy(&plain.byte_slice(2, byte_len(plain)))
+            if said != "":
+                found.push(said)
+    return found
+
+# Gets a text of the model, gives it in one line, with the punctuation John uses.
+# Needed because models love long dashes.
+manual fn tidy(text: &str) -> str:
+    return " ".join(&text.replace(" — ", ", ").replace("—", ", ").split())
+
+# Gets a text and a number, gives as many of its sentences.
+# Needed because the model is best when it stops early.
+manual fn first_sentences(text: &str, most: size) -> str:
+    mut kept: vector[str] = []
+    mut count: size = 0
+    for word in text.split():
+        kept.push(word.copy())
+        if word.ends_with(".") or word.ends_with("!") or word.ends_with("?") or word.ends_with(".”") or word.ends_with(".\""):
+            count += 1
+            if count == most:
+                break
+    return capital(&" ".join(&kept))
+
+# Gets what the model wrote and what it was given, tells if it speaks of the people of John's own examples.
+# Needed because a small model sometimes takes the examples for the story.
+manual fn is_borrowed(text: &str, given: &str) -> bool:
+    for name in ["Tomas", "Petra", "lighthouse", "Skarnir", "Thalvora", "Ophele"]:
+        if name in text and name not in given:
+            return True
+    return False

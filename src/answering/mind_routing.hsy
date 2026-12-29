@@ -1,0 +1,94 @@
+from answering.ask import Ask
+from answering.birth_answers import answer_principles, answer_wake
+from answering.fighting_answers import answer_bend, answer_longer, answer_moments
+from answering.god_answers import answer_reborn
+from answering.helping import without_model
+from answering.message_answer import answer_message
+from answering.option_answers import answer_choose
+from answering.reply import Reply
+from answering.roots_answer import answer_roots
+from answering.routing import reply_to
+from answering.story_answers import answer_foretell, answer_hear, answer_situation
+from answering.telling_answers import answer_tell
+from answering.writing import choice, reply_with
+from common.problem import Problem
+from thinking.brain import Brain
+from thinking.ending import is_agreement, is_refusal
+from thinking.hearing import is_skip, is_start
+from thinking.mind import Mind
+from thinking.waking import wake
+
+# Gets what the page asks, tells if the model may be needed to answer it.
+# Needed so that everything else works while the model is busy.
+manual fn needs_mind(ask: &Ask) -> bool:
+    return f" {ask.action} " in " question confirm ready hear skip principle wake reborn roots situation foretell tell bend moments longer choose_model "
+
+# Gets a request that needs the model, gives the answer, whatever happens.
+# Needed so that a problem is told like any other answer; what John does by himself can be asked again.
+manual fn reply_with_mind(ask: &Ask, mind: &mut Mind) -> Reply:
+    try:
+        if ask.action == "choose_model":
+            return check answer_choose(ask, mind)
+        if ask.action == "question":
+            return check answer_message(ask, mind)
+        if ask.action == "confirm" or ask.action == "ready" or ask.action == "hear":
+            return check answer_following(ask, mind)
+        if not check wake(mind) or mind.model is None:
+            return without_model()
+        return check answer_action(ask, &mind.model)
+    except Problem as e:
+        mut reply: Reply = Reply(title=e.message.copy(), story=ask.story.copy(), god=ask.god.copy())
+        if f" {ask.action} " in " wake foretell tell bend ":
+            reply.choices.push(choice(&ask.action, "Go on", "Go on", &ask.story, &ask.value))
+        return reply
+
+# Gets a click, or what John goes on with, gives the answer.
+# Needed for everything that says plainly what it wants.
+priv manual fn answer_action(ask: &Ask, model: &Brain) -> Reply raises Problem:
+    if ask.action == "principle":
+        return check answer_principles(&ask.value, model)
+    if ask.action == "wake":
+        return check answer_wake(model)
+    if ask.action == "reborn":
+        return check answer_reborn(&ask.god, model)
+    if ask.action == "roots":
+        return check answer_roots(&ask.god, model)
+    if ask.action == "situation":
+        return check answer_situation(&ask.value, model)
+    return check answer_in_story(ask, model)
+
+# Gets a click about a story, or what John goes on with there, gives the answer.
+# Needed apart because it always names a story.
+priv manual fn answer_in_story(ask: &Ask, model: &Brain) -> Reply raises Problem:
+    if ask.action == "skip":
+        return check answer_hear(&ask.story, "", model)
+    if ask.action == "foretell":
+        return check answer_foretell(&ask.story, model)
+    if ask.action == "bend":
+        return check answer_bend(&ask.story, &ask.value, model)
+    if ask.action == "moments":
+        return check answer_moments(&ask.story, model)
+    if ask.action == "longer":
+        return check answer_longer(&ask.story, model)
+    return check answer_tell(&ask.story, model)
+
+# Gets what John asked for and, on the last line, the words typed, does what they mean.
+# Needed because people type rather than click; what does not answer him is a new message.
+priv manual fn answer_following(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    const lines: vector[str] = ask.value.split("\n")
+    const words: str = lines[len(lines) - 1].strip()
+    mut next: Ask = Ask(action="question", story=ask.story.copy(), god=ask.god.copy(), value=words.copy())
+    if ask.action == "hear":
+        next.action = "foretell" if is_start(&words) else "skip" if is_skip(&words) else "question" if words.ends_with("?") else "heard"
+    elif is_refusal(&words):
+        return reply_with("Then nothing changes.")
+    elif is_agreement(&words):
+        next.action = "situation" if ask.action == "ready" else lines[0].copy()
+        next.value = lines[0].copy()
+    if next.action == "question" or next.action == "confirm":
+        return check answer_message(&next, mind)
+    if next.action != "heard" and not needs_mind(&next):
+        return reply_to(&next)
+    if not check wake(mind) or mind.model is None:
+        return without_model()
+    return check answer_hear(&next.story, &words, &mind.model) if next.action == "heard" else check answer_action(&next, &mind.model)

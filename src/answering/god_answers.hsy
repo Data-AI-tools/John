@@ -1,0 +1,75 @@
+from answering.god_card import god_with_choices
+from answering.reply import Reply
+from answering.writing import ask_first, ask_for, reply_with
+from believing.asking_change import Change, change_asked
+from believing.changing import forget_god, rename
+from believing.god import Tie
+from believing.naming import is_free
+from believing.pantheon import god_position
+from believing.principle import Principle
+from common.problem import Problem
+from storing.book_file import load_book, save_book
+from telling.book import Book
+from thinking.brain import Brain
+from thinking.imagining import imagine
+from thinking.tying import tell_ties
+
+# Gets the name of a god, shows it.
+# Needed when somebody opens it.
+manual fn answer_god(name: &str) -> Reply raises Problem:
+    const book: Book = check load_book()
+    return god_with_choices(&book.principles[check need_god(&book, name)])
+
+# Gets the god just talked about and what somebody wants it to be, changes it and shows it.
+# Needed because the gods belong to who believes in them.
+manual fn answer_change(name: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    mut at: size = 0
+    match change_asked(&book.principles, words, god_position(&book.principles, name)):
+        case Change.Name(here, given):
+            at = here
+            if not is_free(&given, &book.principles):
+                raise Problem(message=f"{given} is already somebody. Another name?")
+            rename(&mut book.principles, &mut book.stories, at, &given)
+        case Change.Bond(first, second, kind):
+            at = first
+            check tell_ties(model, &mut book.principles, first, &[(second, kind.copy())])
+        case Change.Archetype(here, archetype):
+            at = here
+            book.principles[at].personification = check imagine(model, &book.principles, at, words, &archetype)
+        case Change.Nature(here):
+            at = here
+            const archetype: str = book.principles[at].personification.archetype.copy()
+            book.principles[at].personification = check imagine(model, &book.principles, at, words, &archetype)
+        case Change.Unclear:
+            return reply_with("Which god do you mean? Tell me the name, and what you see.")
+    check save_book(&book)
+    return god_with_choices(&book.principles[at])
+
+# Gets the name of a god, imagines it another way, under the same name.
+# Needed when somebody does not recognize it and cannot say why.
+manual fn answer_reborn(name: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_god(&book, name)
+    book.principles[at].personification = check imagine(model, &book.principles, at, "", "")
+    check save_book(&book)
+    return god_with_choices(&book.principles[at])
+
+# Gets the name of a god and if they are sure, lets it go, or asks first.
+# Needed because its ties go with it.
+manual fn answer_forget_god(name: &str, sure: bool) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_god(&book, name)
+    if not sure:
+        return ask_first(f"Let {book.principles[at].personification.name} go?", "Its principle and its ties go too. The stories already told stay.", "forget_it", "Yes, let it go", "", name)
+    forget_god(&mut book.principles, at)
+    check save_book(&book)
+    return reply_with(f"{name} has left us.")
+
+# Gets the book and a name, gives where the god is, or says that there is none.
+# Needed because a god may have been let go in another tab.
+manual fn need_god(book: &Book, name: &str) -> size raises Problem:
+    const at: Optional[size] = god_position(&book.principles, name)
+    if at is None:
+        raise Problem(message=f"I know no god called “{name}”.")
+    return at

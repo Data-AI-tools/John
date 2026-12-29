@@ -1,0 +1,6 @@
+[project]
+name = "john"
+version = "0.1.0"
+
+[settings]
+release = true

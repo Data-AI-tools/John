@@ -1,0 +1,63 @@
+from believing.principle import Principle
+from common.problem import Problem
+from common.words import capital, inside
+from telling.story import Known, Story
+from telling.telling import gods_line
+from thinking.brain import Brain
+from thinking.prompt import sorting_prompt, writing_prompt
+from thinking.reading import is_borrowed, line_after, numbered
+from thinking.sorting import sort_text
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most gods in a story, the most questions, the pieces of words they take, and how freely they are written.
+comptime GODS: size = 5
+comptime QUESTIONS: size = 4
+comptime MOST: size = 170
+comptime CALM: f32 = 0.5
+comptime FREE: f32 = 0.8
+# The fewest questions worth asking.
+comptime FEWEST: size = 2
+
+# Gets a situation and the principles, gives the story that starts there: its title, its mortals, its gods and what to ask.
+# Needed because a story is only true to people John knows a little.
+manual fn meet(model: &Brain, situation: &str, gods: &vector[Principle]) -> Story raises Problem:
+    const called: vector[str] = check call_gods(model, situation, gods)
+    const text: str = f"{on_one_line(situation, LONGEST)}\nGods: {gods_line(gods, &called)}\n"
+    mut story: Story = Story(title="", situation=situation.copy(), gods=called)
+    for freedom in [CALM, FREE]:
+        if len(story.known) < FEWEST:
+            hear_of(&mut story, &("Title:" + check write_out(model, &writing_prompt("questions"), &text, "Title:", MOST, freedom)))
+    return story
+
+# Gets a story and what the model wrote about it, puts its title, its mortals and the questions there.
+# Needed apart because what speaks of other people is left out, and may have to be written again.
+priv manual fn hear_of(story: &mut Story, written: &str):
+    const title: str = line_after(written, "Title")
+    story.title = title if title != "" and not is_borrowed(&title, &story.situation) else on_one_line(&story.situation, 40)
+    story.mortals = []
+    story.known = []
+    for name in line_after(written, "Mortals").split(","):
+        if name.strip() != "" and not is_borrowed(&name, &story.situation):
+            story.mortals.push(capital(&name.strip()))
+    for question in numbered(written):
+        if len(story.known) < QUESTIONS and not is_borrowed(&question, &story.situation):
+            story.known.push(Known(question=question.copy()))
+
+# Gets a situation and the principles, gives the names of the gods who weigh on it.
+# Needed when there are many; when few of them do, the others come too, since a story takes gods.
+priv manual fn call_gods(model: &Brain, situation: &str, gods: &vector[Principle]) -> vector[str] raises Problem:
+    mut called: vector[str] = []
+    mut others: vector[str] = []
+    const few: bool = len(gods) <= GODS
+    for one in gods:
+        if one.personification.name == "" or len(called) == GODS:
+            continue
+        const text: str = f"{inside(&on_one_line(situation, SHORTEST))} + {on_one_line(&one.principle, SHORTEST)}"
+        if few or check sort_text(model, &sorting_prompt("callings"), &text) == 0:
+            called.push(one.personification.name.copy())
+        else:
+            others.push(one.personification.name.copy())
+    while len(called) < 2 and len(others) > 0:
+        called.push(others.remove(0))
+    return called

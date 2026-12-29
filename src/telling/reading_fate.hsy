@@ -1,0 +1,21 @@
+from telling.fate import Fate, Turn
+from thinking.reading import line_after, numbered
+
+# Gets what the model wrote, the names of the gods and the most steps wanted, gives the fate it describes.
+# Needed because only steps that are whole can be told; a god it made up leaves its place to one of the story.
+manual fn fate_in(text: &str, gods: &vector[str], most: size) -> Fate:
+    mut fate: Fate = Fate(ending=line_after(text, "Ending"))
+    for line in numbered(text):
+        const parts: vector[str] = line.split("|")
+        if len(parts) < 3 or len(fate.turns) >= most or parts[2].strip() == "":
+            continue
+        fate.turns.push(Turn(when=parts[0].strip(), god=god_among(&parts[1], gods, len(fate.turns)), event=parts[2].strip()))
+    return fate
+
+# Gets what the model wrote for a god, the names and the number of the step, gives the god it means.
+# Needed because names come back with an accent less or a word more.
+priv manual fn god_among(given: &str, gods: &vector[str], turn: size) -> str:
+    for name in gods:
+        if name.lower() in given.lower():
+            return name.copy()
+    return gods[turn % len(gods)].copy() if len(gods) > 0 else given.strip()

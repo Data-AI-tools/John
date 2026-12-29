@@ -1,0 +1,26 @@
+from answering.birth_answers import answer_wake, is_known
+from answering.god_answers import need_god
+from answering.reply import Reply
+from answering.writing import reply_with
+from believing.god import Persona, Tie
+from believing.principle import Principle
+from common.problem import Problem
+from storing.book_file import load_book, save_book
+from telling.book import Book
+from thinking.brain import Brain
+
+# Gets the name of a god that rests on other principles, calls the gods of these, who gave birth to it.
+# Needed so that what Paul found beneath a principle becomes a family.
+manual fn answer_roots(name: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const above: Principle = book.principles[check need_god(&book, name)].copy()
+    mut added: bool = False
+    for root in &above.rests_on:
+        if not is_known(&book, root):
+            const birth: Tie = Tie(god=above.personification.name.copy(), principle=above.principle.copy(), relationship="child")
+            book.principles.push(Principle(principle=root.copy(), personification=Persona(), relationships=[birth]))
+            added = True
+    if not added:
+        return reply_with(f"The gods beneath {name} are already here.")
+    check save_book(&book)
+    return check answer_wake(model)

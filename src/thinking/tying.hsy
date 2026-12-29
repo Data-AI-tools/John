@@ -1,0 +1,65 @@
+from believing.pantheon import tie
+from believing.principle import Principle
+from common.problem import Problem
+from common.words import first_among, inside
+from thinking.brain import Brain
+from thinking.prompt import Prompt, sorting_prompt, writing_prompt
+from thinking.reading import numbered
+from thinking.sorting import sort_text
+from thinking.wording import SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most ties found at once, the pieces of words each one takes, and how freely they are told.
+comptime MOST: size = 3
+comptime PIECES: size = 45
+comptime FREE: f32 = 0.6
+
+# Gets the principles and the place of a new god, ties it to those who are already there.
+# Needed because ties are what makes a story; the last gods come first, and a tie already said is kept.
+manual fn find_ties(model: &Brain, gods: &mut vector[Principle], at: size) raises Problem:
+    mut bonds: vector[(size, str)] = []
+    const prompt: Prompt = sorting_prompt("bonds")
+    for back in range(len(gods)):
+        const other: size = len(gods) - 1 - back
+        if other == at or gods[other].personification.name == "" or len(bonds) >= MOST or is_tied(gods, at, other):
+            continue
+        const text: str = f"{said(&gods[at])} + {said(&gods[other])}"
+        const kind: str = prompt.words[check sort_text(model, &prompt, &text)].copy()
+        if kind != "stranger":
+            bonds.push((other, kind))
+    check tell_ties(model, gods, at, &bonds)
+
+# Gets the principles, the place of a god and what it is to others, has each tie told, and ties them.
+# Needed for the ties the person asks for as for those John finds.
+manual fn tell_ties(model: &Brain, gods: &mut vector[Principle], at: size, bonds: &vector[(size, str)]) raises Problem:
+    if len(bonds) == 0:
+        return
+    mut text: str = ""
+    for i in range(len(bonds)):
+        const (other, kind): (size, str) = bonds[i].copy()
+        text += f"\n{i + 1}. {gods[at].personification.name} ({spoken_of(&gods[at])}{said(&gods[at])}), {kind} of {gods[other].personification.name} ({spoken_of(&gods[other])}{said(&gods[other])})"
+    const told: vector[str] = numbered(&("1." + check write_out(model, &writing_prompt("ties"), &text, "Told:\n1.", PIECES * len(bonds), FREE)))
+    for i in range(len(bonds)):
+        const (other, kind): (size, str) = bonds[i].copy()
+        tie(gods, at, other, &kind, &(told[i].copy() if i < len(told) else ""))
+
+# Gets a principle, gives it in a few words, inside a sentence.
+# Needed because what somebody types can be long.
+manual fn said(one: &Principle) -> str:
+    return inside(&on_one_line(&one.principle, SHORTEST))
+
+# Gets the principles and two places, tells if the gods there are tied.
+# Needed so that a tie that comes from Paul is not replaced.
+priv manual fn is_tied(gods: &vector[Principle], first: size, second: size) -> bool:
+    for one in &gods[first].relationships:
+        if one.principle == gods[second].principle:
+            return True
+    return False
+
+# Gets a god, gives “she, ” or “he, ” when its nature tells.
+# Needed because the model guesses from the name, and often wrong.
+priv manual fn spoken_of(one: &Principle) -> str:
+    const word: str = first_among(&one.personification.nature, " woman girl queen mother man boy king father ")
+    if word == "":
+        return ""
+    return "she, " if f" {word} " in " woman girl queen mother " else "he, "

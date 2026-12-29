@@ -1,0 +1,10 @@
+A story is told in turns. Somebody changes something in it. At which turn does the change happen? Look for the turn that speaks of the same thing. Answer with a single word: one, two, three or four.
+
+one: Tomas shows Petra the lamp, and hides the unpaid bills.
+two: Petra asks about the broken window, and Tomas tells her about his wife.
+three: Tomas has no more oil, and says yes to a price that is too low.
+four: Tomas gives Petra the key, and takes the morning boat.
+Change: Tomas refuses the low price = three
+Change: Petra finds the bills and offers to help = one
+Change: she asks him to stay = four
+Change: he does not want to talk about his wife = two

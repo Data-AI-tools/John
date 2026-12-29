@@ -1,0 +1,49 @@
+from believing.god import Persona
+from believing.naming import own_name, start_of_name
+from believing.principle import Principle
+from common.problem import Problem
+from common.words import capital
+from thinking.brain import Brain
+from thinking.prompt import Prompt, sorting_prompt, writing_prompt
+from thinking.reading import line_after
+from thinking.sorting import sort_text
+from thinking.wording import LONGEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most pieces of words that a god takes, and how freely the model imagines it.
+comptime MOST: size = 150
+comptime FREE: f32 = 0.6
+# What a god is first seen by, one after the other: left alone, the model gives each one a scar.
+comptime DETAILS: str = "the hands|the hair|the way of walking|the clothes|the voice|the smell|the back and the shoulders|the shoes"
+
+# Gets the principles, the place of one, what the person asked for and the archetype they want, if any, gives its god.
+# Needed for each new principle and each change; a god who had a name keeps it.
+manual fn imagine(model: &Brain, gods: &vector[Principle], at: size, asked: &str, wanted: &str) -> Persona raises Problem:
+    const one: Principle = gods[at].copy()
+    const archetype: str = wanted.copy() if wanted != "" else check archetype_of(model, gods, at)
+    const start: str = start_of_name(gods)
+    mut text: str = f"{on_one_line(&one.principle, LONGEST)}\nArchetype: The {capital(&archetype)}\nName starts with: {start}\nDetail: {DETAILS.split("|")[(at + len(asked)) % 8]}\n"
+    if asked != "":
+        text += f"Asked: {on_one_line(asked, LONGEST)}\n"
+    for _ in range(2):
+        const written: str = "Effect:" + check write_out(model, &writing_prompt("births"), &text, "Effect:", MOST, FREE)
+        const nature: str = line_after(&written, "Nature")
+        if nature != "":
+            const name: str = one.personification.name.copy() if one.personification.name != "" else own_name(&line_after(&written, "Name"), &start, gods)
+            return Persona(name=name, archetype=archetype, nature=capital(&nature), tone=line_after(&written, "Voice"), wants=line_after(&written, "Wants"))
+    raise Problem(message=f"I can't see who “{one.principle}” is yet. Tell it to me in other words?")
+
+# Gets the principles and the place of one, gives its archetype.
+# Needed because the model chooses it better than it writes it; those the other gods have come last.
+priv manual fn archetype_of(model: &Brain, gods: &vector[Principle], at: size) -> str raises Problem:
+    mut prompt: Prompt = sorting_prompt("archetypes")
+    mut left: vector[str] = []
+    for word in &prompt.words:
+        mut free: bool = True
+        for i in range(len(gods)):
+            free = free and (i == at or gods[i].personification.archetype != word)
+        if free:
+            left.push(word.copy())
+    if len(left) > 0:
+        prompt.words = left
+    return prompt.words[check sort_text(model, &prompt, &on_one_line(&gods[at].principle, LONGEST))].copy()

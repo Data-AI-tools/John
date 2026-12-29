@@ -1,0 +1,11 @@
+from common.words import inside
+
+# The words that take a small letter inside a sentence; anything else could be a name.
+comptime SMALL: str = " the a an he she they it we you his her their its our your my this that there nobody somebody everybody "
+
+# Gets a sentence, gives it as it goes after a few words, “This time, she stays”, names keeping their capital.
+# Needed because a change starts with a mortal more often than not.
+manual fn continued(text: &str) -> str:
+    const plain: str = inside(text)
+    const first: str = plain.split(" ")[0]
+    return plain if f" {first} " in SMALL else text[:1] + plain[1:]

@@ -1,0 +1,93 @@
+from answering.reply import Reply, Row
+from answering.story_answers import question_about
+from answering.writing import ask_for, choice
+from common.problem import Problem
+from storing.book_file import load_book, need_story, save_book
+from telling.book import Book
+from telling.fate import Fate, Turn
+from telling.story import Story
+from thinking.brain import Brain
+from thinking.fighting import breaks_fate, change_in, moments_of, reply_to_push, step_of
+from thinking.foretelling import foretell
+
+# How many steps at least follow a change, and how many an ending somebody wants to go beyond.
+comptime AFTER: size = 2
+comptime BEYOND: size = 2
+
+# Gets a story and what somebody pushes with, has the fate hold or give way, and says why.
+# Needed because a fate must be fought: a wish does not move it, but a second one makes John look for a way with them.
+manual fn answer_push(title: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    if len(book.stories[at].fates) == 0:
+        return question_about(&book.stories[at], "Wait for me, the story isn't told yet.")
+    const breaks: bool = check breaks_fate(model, words)
+    if not breaks and book.stories[at].resisted:
+        return check answer_moments(title, model)
+    mut reply: Reply = Reply(title="The fate gives way." if breaks else "The fate holds.", story=title.copy())
+    reply.note = check reply_to_push(model, &book.stories[at], &book.principles, words, breaks)
+    book.stories[at].resisted = not breaks
+    check save_book(&book)
+    if breaks:
+        reply.then = ask_for("bend", title, words)
+    else:
+        reply.choices.push(choice("moments", "Where could it break?", "Where could it break?", title, ""))
+    return reply
+
+# Gets a story and a change, keeps what was told before it, decides what follows, and starts to tell it.
+# Needed each time the fate gives way; the fates before stay, to compare.
+manual fn answer_bend(title: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    const story: Story = book.stories[at].copy()
+    const old: Fate = story.fates[len(story.fates) - 1].copy()
+    const change: str = change_in(words)
+    const step: size = check step_of(model, &old, &change)
+    mut turns: vector[Turn] = old.turns[:step]
+    const count: size = max(&len(old.turns), step + 1 + AFTER) - step - 1
+    const next: Fate = check foretell(model, &story, &book.principles, &turns, &old.ending, &change, min(&count, 3))
+    turns.push(Turn(when="But this time", god=old.turns[step].god.copy(), event=change.copy(), changed=True))
+    turns.extend(next.turns.copy())
+    book.stories[at].fates.push(Fate(changed=change, ending=next.ending.copy(), turns=turns))
+    book.stories[at].resisted = False
+    book.stories[at].moments = []
+    check save_book(&book)
+    mut reply: Reply = Reply(title="Another fate opens.", story=title.copy())
+    reply.then = ask_for("tell", title, "")
+    return reply
+
+# Gets a story, shows the moments where one of its mortals could have changed its end.
+# Needed by who asks what could have been done; a number or a click chooses one.
+manual fn answer_moments(title: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    if len(book.stories[at].fates) == 0:
+        return question_about(&book.stories[at], "Wait for me, the story isn't told yet.")
+    if len(book.stories[at].moments) == 0:
+        book.stories[at].moments = check moments_of(model, &book.stories[at])
+        check save_book(&book)
+    mut reply: Reply = Reply(title="I looked for the places where the thread is thin.", story=title.copy())
+    for i in range(len(book.stories[at].moments)):
+        const moment: str = book.stories[at].moments[i].copy()
+        reply.rows.push(Row(text=f"{i + 1}. {moment}", choices=[choice("bend", "Pull here", f"What if {moment}", title, &moment)]))
+    reply.note = "Pick one, or tell me what you would have them do."
+    return reply
+
+# Gets a story, decides what follows its ending and starts to tell it.
+# Needed when somebody wants to know more; only they decide that a closed story opens again.
+manual fn answer_longer(title: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    if len(book.stories[at].fates) == 0:
+        return question_about(&book.stories[at], "Wait for me, the story isn't told yet.")
+    const last: size = len(book.stories[at].fates) - 1
+    const turns: vector[Turn] = book.stories[at].fates[last].turns.copy()
+    mut reply: Reply = Reply(title="Then let's follow them a little longer.", story=title.copy())
+    if turns[len(turns) - 1].chapter != "":
+        const next: Fate = check foretell(model, &book.stories[at], &book.principles, &turns, "", "", BEYOND)
+        book.stories[at].fates[last].ending = next.ending.copy()
+        book.stories[at].fates[last].turns.extend(next.turns.copy())
+        book.stories[at].moments = []
+        check save_book(&book)
+    reply.then = ask_for("tell", title, "")
+    return reply

@@ -1,0 +1,93 @@
+from answering.helping import ask_principles
+from answering.reply import Reply
+from answering.writing import ask_first, ask_for, choice, reply_with
+from common.problem import Problem
+from storing.book_file import load_book, need_story, save_book
+from telling.book import Book, count_gods, free_title
+from telling.story import Known, Story
+from thinking.brain import Brain
+from thinking.foretelling import foretell
+from thinking.meeting import meet
+
+# How many steps the first fate has.
+comptime TURNS: size = 4
+
+# Gets a situation, meets the mortals in it and asks the first question, or asks for principles when there is no god.
+# Needed for each new story; a situation without gods waits for them.
+manual fn answer_situation(situation: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    if count_gods(&book) == 0:
+        book.situation = situation.copy()
+        check save_book(&book)
+        return ask_principles("I want to see where this goes. First, I need to know what moves people, in your eyes.")
+    mut story: Story = check meet(model, situation, &book.principles)
+    story.title = free_title(&book, &story.title)
+    book.situation = ""
+    book.stories.push(story.copy())
+    check save_book(&book)
+    if len(story.known) == 0:
+        return check answer_foretell(&story.title, model)
+    return question_about(&story, f"“{story.title}”. Let me get to know them first.")
+
+# Gets a story and a title for the answer, asks the first question without an answer.
+# Needed one at a time, as in a conversation.
+manual fn question_about(story: &Story, owned title: str) -> Reply:
+    mut reply: Reply = Reply(title=title, story=story.title.copy())
+    for one in &story.known:
+        if one.answer == "":
+            reply.note = one.question.copy()
+            break
+    reply.following = ask_for("hear", &story.title, "")
+    reply.choices.push(choice("skip", "I don't know", "I don't know", &story.title, ""))
+    reply.choices.push(choice("foretell", "Tell the story now", "Tell the story now", &story.title, ""))
+    return reply
+
+# Gets a story and what was answered, nothing if they do not know, keeps it, asks what is left or starts the story.
+# Needed for each answer; a question without an answer is forgotten.
+manual fn answer_hear(title: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    mut kept: vector[Known] = []
+    mut heard: bool = False
+    mut left: size = 0
+    for one in &book.stories[at].known:
+        if one.answer != "" or heard:
+            left += 1 if one.answer == "" else 0
+            kept.push(one.copy())
+            continue
+        heard = True
+        if words != "":
+            kept.push(Known(question=one.question.copy(), answer=words.copy()))
+    book.stories[at].known = kept
+    check save_book(&book)
+    if left > 0:
+        return question_about(&book.stories[at], "")
+    return check answer_foretell(title, model)
+
+# Gets a story, decides its first fate and starts to tell it.
+# Needed once John knows enough, or when somebody cannot wait; the questions left are forgotten.
+manual fn answer_foretell(title: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    if len(book.stories[at].fates) == 0:
+        mut kept: vector[Known] = []
+        for one in &book.stories[at].known:
+            if one.answer != "":
+                kept.push(one.copy())
+        book.stories[at].known = kept
+        book.stories[at].fates.push(check foretell(model, &book.stories[at], &book.principles, &[], "", "", TURNS))
+        check save_book(&book)
+    mut reply: Reply = Reply(title="I see it now. Come closer.", story=title.copy())
+    reply.then = ask_for("tell", title, "")
+    return reply
+
+# Gets a story and if they are sure, deletes it, or asks first.
+# Needed so that the list only holds what is worth keeping.
+manual fn answer_forget_story(title: &str, sure: bool) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    if not sure:
+        return ask_first(f"Delete “{book.stories[at].title}”?", "It goes away for good, with every fate you fought for.", "forget_story", "Yes, delete it", title, "")
+    book.stories.remove(at)
+    check save_book(&book)
+    return reply_with(f"“{title}” is gone, like the ones nobody wrote down.")

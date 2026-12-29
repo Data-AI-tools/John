@@ -1,0 +1,11 @@
+from common.words import words_of
+
+# Gets an answer to John's question, tells if it says that they do not know.
+# Needed so that nobody has to answer everything.
+manual fn is_skip(text: &str) -> bool:
+    return f"|{" ".join(&words_of(text))}|" in "|i don't know|i dont know|don't know|dont know|dunno|no idea|not sure|i'm not sure|i have no idea|skip|skip it|next|pass|no clue|i have no clue|i can't tell|can't tell|i'd rather not say|"
+
+# Gets an answer to John's question, tells if it asks for the story at once.
+# Needed because some people cannot wait.
+manual fn is_start(text: &str) -> bool:
+    return f"|{" ".join(&words_of(text))}|" in "|start|start now|start the story|tell the story|tell the story now|just tell the story|tell me the story|that's enough|enough|enough questions|no more questions|go|go ahead|tell me|just tell me|"

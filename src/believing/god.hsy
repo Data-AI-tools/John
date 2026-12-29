@@ -1,0 +1,14 @@
+# Who a principle becomes: a name, one of Jung's archetypes, a body and a character, a tone of voice, and a wish.
+manual struct Persona:
+    name: str = ""
+    archetype: str = ""
+    nature: str = ""
+    tone: str = ""
+    wants: str = ""
+
+# What another god is to this one, such as “rival”, the principle that god stands for, and what is between them.
+manual struct Tie:
+    god: str
+    principle: str = ""
+    relationship: str
+    story: str = ""

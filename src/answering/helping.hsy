@@ -1,0 +1,33 @@
+from answering.reply import Reply
+from answering.writing import choice, menu_line, reply_with
+
+# Tells what John does and what to say to him.
+# Needed when somebody asks how it works.
+manual fn about_john() -> Reply:
+    mut reply: Reply = reply_with("You tell me what you believe rules people. I give each belief a body, a god, and together they show me the future.")
+    reply.note = "Then give me a situation, with the people in it. I'll ask about them, and tell you how it plays out. And if you don't like the ending, fight it with me."
+    return reply
+
+# Answers what has nothing to do with a god or a story.
+# Needed so that nobody is left without a next step.
+manual fn small_talk() -> Reply:
+    mut reply: Reply = reply_with("It's good to have you here.")
+    reply.note = "Whenever you like, tell me something you believe about people, or somebody whose future you wonder about."
+    return reply
+
+# Tells that a model is needed.
+# Needed because John imagines nothing without one.
+manual fn without_model() -> Reply:
+    mut reply: Reply = reply_with("My voice comes from a local model, and I don't have one yet.")
+    reply.note = "Until then I can still open, import and export your gods and stories."
+    reply.choices.push(menu_line("options", "Choose a model", ""))
+    return reply
+
+# Asks for principles, with a few to start from.
+# Needed when there is no god yet, since a story takes some.
+manual fn ask_principles(owned title: str) -> Reply:
+    mut reply: Reply = reply_with(title)
+    reply.note = "Tell me something you believe about people, one or several. These are only here to help you start:"
+    for one in ["People need attention", "Fear pushes people away", "Nobody forgets the first betrayal"]:
+        reply.choices.push(choice("principle", one.copy(), one.copy(), "", &one))
+    return reply

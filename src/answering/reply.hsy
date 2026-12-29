@@ -1,0 +1,23 @@
+from answering.ask import Ask, Choice
+from exporting.handed_file import HandedFile
+
+# One line of an answer: a name if it has one, what it says, a mark after it, and what can be done about it.
+manual struct Row:
+    text: str
+    name: str = ""
+    mark: str = ""
+    choices: vector[Choice] = []
+
+# An answer: a title, a chapter if it tells one, lines, a remark, what can be done next, what the next words
+# typed answer, if anything, what John goes on with by himself, the story and the god it is about, and the files to hand over.
+manual struct Reply:
+    title: str
+    chapter: str = ""
+    rows: vector[Row] = []
+    note: str = ""
+    choices: vector[Choice] = []
+    following: Optional[Ask] = None
+    then: Optional[Ask] = None
+    story: str = ""
+    god: str = ""
+    files: vector[HandedFile] = []

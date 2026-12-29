@@ -1,0 +1,69 @@
+from answering.reply import Reply, Row
+from answering.story_answers import question_about
+from answering.writing import ask_for, choice
+from common.problem import Problem
+from common.sentences import continued
+from common.words import capital
+from storing.book_file import load_book, need_story, save_book
+from telling.book import Book
+from telling.fate import Fate, Turn
+from telling.story import Story
+from thinking.brain import Brain
+from thinking.foretelling import tell_chapter
+
+# Gets a story, tells the next chapter of its last fate, and goes on until the end.
+# Needed one chapter at a time, so that the person reads while John thinks.
+manual fn answer_tell(title: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    if len(book.stories[at].fates) == 0:
+        return question_about(&book.stories[at], "We haven't started this one yet.")
+    const last: size = len(book.stories[at].fates) - 1
+    const fate: Fate = book.stories[at].fates[last].copy()
+    for i in range(len(fate.turns)):
+        if fate.turns[i].chapter == "":
+            book.stories[at].fates[last].turns[i].chapter = check tell_chapter(model, &book.stories[at], &book.principles, &fate, i)
+            check save_book(&book)
+            mut reply: Reply = Reply(title=heading(&fate.turns[i], i), chapter=book.stories[at].fates[last].turns[i].chapter.copy(), story=title.copy())
+            if i + 1 < len(fate.turns):
+                reply.then = ask_for("tell", title, "")
+            else:
+                close_story(&mut reply, title)
+            return reply
+    return show_fate(&book.stories[at], last)
+
+# Gets a step and its number, gives the title of its chapter, such as “2. At the first frost”.
+# Needed to follow the story.
+manual fn heading(turn: &Turn, at: size) -> str:
+    return f"{at + 1}. {capital(&turn.when)}"
+
+# Gets an answer and a story, adds what can be done once the story is told.
+# Needed because a fate can be fought.
+manual fn close_story(reply: &mut Reply, title: &str):
+    reply.note = "That is where it leads, if nobody moves. But I don't have to like it, and neither do you: what should have gone otherwise?"
+    reply.choices.push(choice("moments", "What could change it?", "What could have been changed?", title, ""))
+    reply.choices.push(choice("plain", "In plain words", "Tell me in plain words", title, ""))
+    reply.choices.push(choice("longer", "And then?", "And then, what happens?", title, ""))
+    reply.choices.push(choice("export", "Export as JSON", f"Export “{title}” as JSON", title, ""))
+
+# Gets a story and the number of a fate, shows its chapters, and the way to its other fates.
+# Needed when somebody opens a story again.
+manual fn show_fate(story: &Story, at: size) -> Reply:
+    const fate: Fate = story.fates[at].copy()
+    mut reply: Reply = Reply(title=f"“{story.title}”" if fate.changed == "" else f"“{story.title}”, where {continued(&fate.changed)}", story=story.title.copy())
+    mut told: bool = True
+    for i in range(len(fate.turns)):
+        if fate.turns[i].chapter != "":
+            reply.rows.push(Row(name=heading(&fate.turns[i], i), text=fate.turns[i].chapter.copy(), mark="chapter"))
+        else:
+            told = False
+    if not told and at + 1 == len(story.fates):
+        reply.choices.push(choice("tell", "Go on", "Go on", &story.title, ""))
+    elif at + 1 == len(story.fates):
+        close_story(&mut reply, &story.title)
+    for i in range(len(story.fates)):
+        if i != at:
+            const label: str = "The first fate" if i == 0 else f"The fate where {continued(&story.fates[i].changed)}"
+            reply.choices.push(choice("fate", label.copy(), label.copy(), &story.title, &f"{i}"))
+    reply.choices.push(choice("forget_first", "Delete it", f"Delete “{story.title}”", &story.title, ""))
+    return reply

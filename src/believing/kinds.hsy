@@ -1,0 +1,29 @@
+# The ties two gods can have, and the archetypes, as the model and the person name them.
+comptime KINDS: str = "rival ally parent child lover sibling"
+comptime ARCHETYPES: str = "mother father child lover hero shadow trickster sage ruler rebel orphan explorer creator judge healer destroyer"
+# The words people use for each tie, in the order of KINDS.
+comptime SAYINGS: str = " rival rivals enemy enemies hate hates fight fights against foe foes | ally allies friend friends help helps supports | mother father parent mum mom dad gave | child son daughter born children | lover lovers love loves married husband wife spouse | brother brothers sister sisters sibling siblings twin twins "
+
+# Gets a tie, gives the same tie seen from the other god.
+# Needed because the mother of one is not her child's child.
+manual fn seen_back(kind: &str) -> str:
+    return "child" if kind == "parent" else "parent" if kind == "child" else kind.copy()
+
+# Gets the words of a message, gives the tie they speak of, or nothing.
+# Needed because people say “enemies” rather than “rival”.
+manual fn kind_said(words: &vector[str]) -> str:
+    const sayings: vector[str] = SAYINGS.split("|")
+    const kinds: vector[str] = KINDS.split()
+    for word in words:
+        for i in range(len(kinds)):
+            if f" {word} " in sayings[i]:
+                return kinds[i].copy()
+    return ""
+
+# Gets the words of a message, gives the archetype they name, or nothing.
+# Needed to change it without the model; “the Shadow” is one, “his shadow” is not.
+manual fn archetype_said(words: &vector[str]) -> str:
+    for i in range(1, len(words)):
+        if words[i] in ARCHETYPES.split() and f" {words[i - 1]} " in " a an the more archetype ":
+            return words[i].copy()
+    return ""
