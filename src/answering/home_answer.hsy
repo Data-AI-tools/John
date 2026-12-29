@@ -2,26 +2,33 @@ from common.problem import Problem
 from storing.book_file import load_book
 from storing.options_file import Options, load_options
 from telling.book import Book
+from telling.characters import characters_of
 
-# What the page shows around the conversation: the gods, the stories, whether it is black,
+# A principle in the list, and the god to show when it is clicked.
+manual struct Entry:
+    principle: str
+    god: str
+
+# What the page shows around the conversation: the principles, the people in the visions, the visions, whether it is black,
 # whether a model is chosen and whether it is getting ready.
 manual struct Home:
-    gods: vector[str]
-    stories: vector[str]
+    principles: vector[Entry]
+    characters: vector[str]
+    visions: vector[str]
     night: bool
     model: bool
     preparing: bool
 
-# Gets whether the model is getting ready, adds the names of the gods and the titles of the stories.
+# Gets whether the model is getting ready, adds the principles, the people and the visions.
 # Needed each time the page opens or something is added.
 manual fn home_content(preparing: bool) -> Home raises Problem:
     const book: Book = check load_book()
-    mut gods: vector[str] = []
+    mut principles: vector[Entry] = []
     for one in &book.principles:
         if one.personification.name != "":
-            gods.push(one.personification.name.copy())
-    mut stories: vector[str] = []
+            principles.push(Entry(principle=one.principle.copy(), god=one.personification.name.copy()))
+    mut visions: vector[str] = []
     for story in &book.stories:
-        stories.push(story.title.copy())
+        visions.push(story.title.copy())
     const options: Options = check load_options()
-    return Home(gods=gods, stories=stories, night=options.night, model=options.model is not None, preparing=preparing)
+    return Home(principles=principles, characters=characters_of(&book), visions=visions, night=options.night, model=options.model is not None, preparing=preparing)

@@ -48,13 +48,13 @@ priv manual fn said_by(one: &PaulPrinciple) -> str:
 # Needed because a file can come from anywhere.
 priv manual fn need_whole(book: &Book) raises Problem:
     if len(book.principles) == 0 and len(book.stories) == 0:
-        raise Problem(message="This file holds no principle and no story.")
+        raise Problem(message="This file holds no principle and no vision.")
     for one in &book.principles:
         if one.principle.strip() == "" or len(one.principle) > LONGEST:
             raise Problem(message="A principle in this file is empty, or far too long.")
     for story in &book.stories:
         if story.title.strip() == "":
-            raise Problem(message="A story in this file has no title.")
+            raise Problem(message="A vision in this file has no title.")
         for fate in &story.fates:
             if len(fate.turns) == 0:
                 raise Problem(message=f"A fate of “{story.title}” is empty in this file.")

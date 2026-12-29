@@ -1,0 +1,32 @@
+from common.words import is_named
+from telling.book import Book
+from telling.story import Story
+
+# Gets a book, gives the names of the people in its visions, each one once.
+# Needed because somebody can be in several visions.
+manual fn characters_of(book: &Book) -> vector[str]:
+    mut names: vector[str] = []
+    mut seen: vector[str] = []
+    for story in &book.stories:
+        for name in &story.mortals:
+            if name.lower() not in seen:
+                seen.push(name.lower())
+                names.push(name.copy())
+    return names
+
+# Gets a story and a name, tells if this person is in it.
+# Needed to find what is known of somebody, however the name is typed.
+manual fn is_in(story: &Story, name: &str) -> bool:
+    for one in &story.mortals:
+        if one.lower() == name.lower():
+            return True
+    return False
+
+# Gets a story and the name of somebody in it, gives what was said of them there.
+# Needed because an answer can be about somebody else.
+manual fn known_of(story: &Story, name: &str) -> str:
+    mut parts: vector[str] = []
+    for one in &story.known:
+        if one.answer != "" and (len(story.mortals) == 1 or is_named(&one.question, name) or is_named(&one.answer, name)):
+            parts.push(f"{one.question} {one.answer}")
+    return "\n".join(&parts)

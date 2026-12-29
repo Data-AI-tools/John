@@ -19,7 +19,7 @@ says "Now I can look at what you asked me" "$(ask wake "" "" "")"
 says "Everyone is here" "$(ask wake "" "" "")"
 says "already with us" "$(ask principle "" "" "People need attention")"
 # The name of the first god that is not the one given.
-other() { web -X POST "http://127.0.0.1:$PORT/home" | python3 -I -c 'import json,sys; print([g for g in json.load(sys.stdin)["gods"] if g != sys.argv[1]][0])' "$1"; }
+other() { web -X POST "http://127.0.0.1:$PORT/home" | python3 -I -c 'import json,sys; print([g for g in [p["god"] for p in json.load(sys.stdin)["principles"]] if g != sys.argv[1]][0])' "$1"; }
 FIRST=$(other "")
 says "Rival: " "$(ask god "" "$FIRST" "")"
 

@@ -14,7 +14,7 @@ manual fn answer_export(title: &str) -> Reply raises Problem:
     const book: Book = check load_book()
     if len(book.principles) == 0 and len(book.stories) == 0:
         raise Problem(message="There is nothing to export yet. Tell me something you believe first.")
-    mut reply: Reply = Reply(title="Here they are, all your gods and stories.", story=title.copy())
+    mut reply: Reply = Reply(title="Here they are, all your principles and visions.", story=title.copy())
     if title != "":
         const one: Book = only_story(&book, check need_story(&book, title))
         reply.title = f"Here is “{title}”, with its gods."

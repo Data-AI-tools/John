@@ -5,8 +5,10 @@ from believing.god import Persona
 from believing.naming import own_name, start_of_name
 from believing.pantheon import gods_named, tie
 from believing.principle import Principle
+from telling.book import Book
+from telling.characters import characters_of, known_of
 from telling.fate import Fate, Turn
-from telling.story import Story
+from telling.story import Known, Story
 
 # Gives two gods.
 # Needed by the checks below.
@@ -71,3 +73,12 @@ managed fn names():
     expect(start_of_name(gods) != "Ery")
     equal(len(gods_named(gods, "Eryn, then Lyra")), 2)
     equal(gods_named(gods, "Eryn, then Lyra")[0], 1)
+
+# Checks that a person in two stories is listed once, with what was said of them only.
+# Needed by the list of characters.
+@test
+managed fn characters():
+    shop = Story(title="a", situation="b", mortals=["Ada", "Ben"], known=[Known(question="What does Ada fear?", answer="silence"), Known(question="Is Ben kind?", answer="yes"), Known(question="Does Ada lie?")])
+    book = Book(stories=[shop, Story(title="c", situation="d", mortals=["ada", "You"])])
+    equal(",".join(characters_of(book)), "Ada,Ben,You")
+    equal(known_of(shop, "Ada"), "What does Ada fear? silence")

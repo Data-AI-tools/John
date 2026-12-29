@@ -1,5 +1,6 @@
 from answering.ask import Ask
 from answering.browsing import answer_browse
+from answering.character_answers import answer_character
 from answering.god_answers import answer_forget_god, answer_god
 from answering.looking_back import answer_open, answer_plain
 from answering.option_answers import answer_night, answer_options
@@ -36,6 +37,8 @@ priv manual fn reply_on_book(ask: &Ask) -> Reply raises Problem:
         return check answer_forget_god(&ask.god, ask.action == "forget_it")
     if ask.action == "open" or ask.action == "fate":
         return check answer_open(&ask.story, &ask.value)
+    if ask.action == "character":
+        return check answer_character(&ask.value)
     if ask.action == "plain":
         return check answer_plain(&ask.story)
     if ask.action == "forget_first" or ask.action == "forget_story":

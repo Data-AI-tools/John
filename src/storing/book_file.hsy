@@ -22,5 +22,5 @@ manual fn save_book(book: &Book) raises Problem:
 manual fn need_story(book: &Book, title: &str) -> size raises Problem:
     const at: Optional[size] = story_position(book, title)
     if at is None:
-        raise Problem(message=f"I know no story called “{title}”.")
+        raise Problem(message=f"I know no vision called “{title}”.")
     return at

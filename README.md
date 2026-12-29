@@ -39,6 +39,8 @@ John needs a local model to imagine. The one Maria, Joseph and Paul use works fo
 
 A story is the likeliest path a small model sees through your principles, not a certainty about real people.
 
+The left side keeps your principles, the people in your stories with what you said of them, and the visions themselves.
+
 ## With Paul
 
 [Paul](https://github.com/Data-AI-tools/Paul) takes a concept apart into principles. Export it there, choose “+ Import a file” here, and his principles become gods; “Call the gods beneath” brings the ones they were born from.

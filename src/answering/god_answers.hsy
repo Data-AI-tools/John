@@ -61,7 +61,7 @@ manual fn answer_forget_god(name: &str, sure: bool) -> Reply raises Problem:
     mut book: Book = check load_book()
     const at: size = check need_god(&book, name)
     if not sure:
-        return ask_first(f"Let {book.principles[at].personification.name} go?", "Its principle and its ties go too. The stories already told stay.", "forget_it", "Yes, let it go", "", name)
+        return ask_first(f"Let {book.principles[at].personification.name} go?", "Its principle and its ties go too. The visions already told stay.", "forget_it", "Yes, let it go", "", name)
     forget_god(&mut book.principles, at)
     check save_book(&book)
     return reply_with(f"{name} has left us.")

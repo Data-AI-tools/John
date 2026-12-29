@@ -19,7 +19,7 @@ manual fn small_talk() -> Reply:
 # Needed because John imagines nothing without one.
 manual fn without_model() -> Reply:
     mut reply: Reply = reply_with("My voice comes from a local model, and I don't have one yet.")
-    reply.note = "Until then I can still open, import and export your gods and stories."
+    reply.note = "Until then I can still open, import and export your principles and visions."
     reply.choices.push(menu_line("options", "Choose a model", ""))
     return reply
 

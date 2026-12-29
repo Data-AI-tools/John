@@ -42,7 +42,7 @@ li span{flex:1 1 260px}
 .note{color:var(--soft)}
 .said .opinion{color:var(--ink)}
 li b{font-weight:600}
-li .tell{white-space:pre-line}
+li span.tell{white-space:pre-line}
 .said .chapter{font:18px/1.7 Georgia,'Iowan Old Style',serif;white-space:pre-line;margin:0 0 14px;max-width:66ch}
 li.told{display:block;border-top:0;padding:0 0 10px}
 li.told b{display:block;font-weight:600;margin-bottom:6px}
@@ -60,10 +60,12 @@ html.night{color-scheme:dark;--bg:#000;--side:#0f0f0f;--hover:#1c1c1c;--picked:#
 <body>
 <nav>
   <h1>John</h1>
-  <h2>My gods</h2>
-  <div id="gods"></div>
-  <h2>My stories</h2>
-  <div id="stories"></div>
+  <h2>My principles</h2>
+  <div id="principles"></div>
+  <h2>My characters</h2>
+  <div id="characters"></div>
+  <h2>My visions</h2>
+  <div id="visions"></div>
   <button id="add-shared">+ Import a file</button>
   <button id="options" class="end" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">Options</button>
 </nav>
@@ -98,7 +100,7 @@ function fill(box, reply) {
     for (const r of reply.rows) {
       const li = make('li'), text = make('span');
       if (r.mark === 'chapter') { li.className = 'told'; li.append(make('b', '', r.name), make('p', 'chapter', r.text)); list.append(li); continue; }
-      if (r.name) text.append(make('b', '', r.name), make('br')); text.append(r.text); li.append(text);
+      if (r.name) text.append(make('b', '', r.name), make('br')); text.append(r.text); text.classList.add('tell'); li.append(text);
       if (r.choices.length) li.append(buttons(r.choices)); list.append(li);
     }
     box.append(list);
@@ -170,10 +172,12 @@ async function refresh() {
   const home = await answer.json();
   document.documentElement.classList.toggle('night', home.night); localStorage.setItem('night', home.night ? 'yes' : 'no');
   preparing = home.preparing; field();
-  if (!home.stories.includes(now.story)) now.story = '';
-  if (!home.gods.includes(now.god)) now.god = '';
-  show('gods', home.gods, 'None yet', now.god, n => `Who is ${n}?`, n => ask('god', { god: n }));
-  show('stories', home.stories, 'None yet', now.story, n => `Show me “${n}”`, n => ask('open', { story: n }));
+  if (!home.visions.includes(now.story)) now.story = '';
+  if (!home.principles.some(p => p.god === now.god)) now.god = '';
+  const god = n => home.principles.find(p => p.principle === n).god;
+  show('principles', home.principles.map(p => p.principle), 'None yet', home.principles.find(p => p.god === now.god)?.principle, n => `Who is behind “${n}”?`, n => ask('god', { god: god(n) }));
+  show('characters', home.characters, 'Nobody yet', '', n => `What do you know about ${n}?`, n => ask('character', { value: n }));
+  show('visions', home.visions, 'None yet', now.story, n => `Show me “${n}”`, n => ask('open', { story: n }));
   field();
   return home;
 }

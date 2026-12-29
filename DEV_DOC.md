@@ -47,6 +47,8 @@ The examples in the instructions all speak of Tomas, Petra and a lighthouse: wha
 
 Changing a `.txt` file of `src/thinking/` makes the model read it again at the next start.
 
+The page says “vision” for what the code and the JSON file call a story.
+
 ## Folders
 
 | Folder | Holds |
