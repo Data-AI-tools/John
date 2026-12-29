@@ -43,7 +43,7 @@ manual fn tell_chapter(model: &Brain, story: &Story, gods: &vector[Principle], f
     mut paragraphs: vector[str] = []
     for line in written.replace("*", "").split("\n"):
         if line.strip() != "" and not line.strip().starts_with("Chapter "):
-            paragraphs.push(tidy(&line))
+            paragraphs.push(tidy(&line.replace("It ends like this: ", "")))
     if len(paragraphs) == 0:
         raise Problem(message="I lost my voice for a moment. Shall we go on?")
     return whole_sentences(&"\n\n".join(&paragraphs))

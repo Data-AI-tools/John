@@ -18,6 +18,8 @@ git clone https://github.com/Data-AI-tools/John.git && cd John && hsy run
 
 The page opens at http://127.0.0.1:4545/. Next time, `hsy run` in this folder is enough; `git pull` first gets the latest John. He stops by himself a few seconds after you close his last tab.
 
+To run John in containers, with his model and everything he needs, use [Cephas](https://github.com/Data-AI-tools/Cephas).
+
 ## Give him a model
 
 John needs a local model to imagine. The one Maria, Joseph and Paul use works for him too: [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). In the page: Options, “Choose a model”, then open the folder where it is. The model reads its instructions once, which is slow. After that, on the 4-core Linux machine used for testing, a god took 25 to 40 seconds and a chapter about a minute; each one shows as soon as it is ready.
