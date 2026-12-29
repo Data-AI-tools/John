@@ -67,4 +67,4 @@ tests/page.sh asan        # the page, mistakes included, with a tiny model that 
 tests/story.sh asan       # whole stories, with a false model that answers well
 ```
 
-Both sessions refuse any leak, need python3, and also run with `valgrind` instead of `asan`, more slowly.
+Both sessions refuse any leak and need python3. `valgrind` instead of `asan` also works: about two minutes for `story.sh`; `page.sh` takes more than ten and has not been run to its end yet.
