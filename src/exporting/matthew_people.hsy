@@ -1,0 +1,10 @@
+# Somebody in a record of Matthew, and what is known of them there.
+manual struct MatthewCharacter:
+    name: str
+    known: vector[str] = []
+
+# A moment as Matthew exports it; only what John uses. `until` is the day it stopped being true, empty while it is.
+manual struct MatthewMemory:
+    memory: str
+    until: str = ""
+    people: vector[str] = []

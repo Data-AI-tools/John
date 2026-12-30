@@ -12,6 +12,14 @@ before() {
 . tests/session.sh
 arrive
 
+# Matthew's records wait for the gods.
+says "Whose future shall we look at" "$(ask import "" "" "$(cat tests/data/records.json)")"
+says "know all of this" "$(ask import "" "" "$(cat tests/data/records.json)")"
+says "What do you wonder about" "$(ask open Clara "" "")"
+says "will wait for us on the left" "$(ask wonder Clara "" "$(printf '\nWill we make up?')")"
+says "Will we make up?" "$(ask open Clara "" "")"
+says "Clara is pregnant" "$(ask character "" "" Clara)"
+
 # A situation waits for its gods, who are born one after the other.
 says "what moves people" "$(ask question "" "" "Brenda and Steven are getting close. How will it play out?")"
 says '"then":{"action":"wake"' "$(ask question "" "" "I believe that people need attention; fear pushes people away. Fear pushes people away")"
@@ -69,6 +77,15 @@ says "" "$(ask wake "" "" "")"
 says "already here" "$(ask roots "" "$GAS" "")"
 says "The Two Lamps (3)" "$(ask situation "" "" "A baker and a miller quarrel")"
 says "I see it now" "$(ask foretell "The Two Lamps (3)" "" "")"
+
+# Matthew's records become visions, and what they say of somebody is known in the next ones.
+says "I see it now" "$(ask wonder Clara "" "$(printf '\nWill we speak again?')")"
+says "1. Today" "$(ask tell Clara "" "")"
+says "I see it now" "$(ask wonder Work "" "$(printf '\ngo on, tell me')")"
+says "nothing changes" "$(ask wonder Work "" "$(printf '\nno')")"
+says "Whose future" "$(ask import "" "" '{"records":[{"title":"Brenda","summary":"Your friend Brenda is moving.","characters":[{"name":"Brenda","known":["Brenda sold her piano."]}]}]}')"
+says "Some of them I know already" "$(ask situation "" "" "Brenda and Steven quarrel")"
+says "I see it now" "$(ask wonder Brenda "" "$(printf '\nyes')")"
 says "john.json" "$(ask export "" "" "")"
 
 leave

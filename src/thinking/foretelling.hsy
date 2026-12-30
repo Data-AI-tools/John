@@ -1,6 +1,7 @@
 from believing.principle import Principle
 from common.problem import Problem
 from common.sentences import continued
+from common.words import is_named
 from telling.fate import Fate, Turn
 from telling.reading_fate import fate_in
 from telling.story import Story
@@ -43,7 +44,7 @@ manual fn tell_chapter(model: &Brain, story: &Story, gods: &vector[Principle], f
     mut paragraphs: vector[str] = []
     for line in written.replace("*", "").split("\n"):
         if line.strip() != "" and not line.strip().starts_with("Chapter "):
-            paragraphs.push(tidy(&line.replace("It ends like this: ", "")))
+            paragraphs.push(tidy(&without_john(&line.replace("It ends like this: ", ""), story)))
     if len(paragraphs) == 0:
         raise Problem(message="I lost my voice for a moment. Shall we go on?")
     return whole_sentences(&"\n\n".join(&paragraphs))
@@ -55,3 +56,10 @@ manual fn whole_sentences(text: &str) -> str:
     while kept != "" and not (kept.ends_with(".") or kept.ends_with("!") or kept.ends_with("?") or kept.ends_with("\"") or kept.ends_with("”")):
         kept = kept[:len(kept) - 1]
     return kept if len(kept) * 2 > len(text) else text.copy()
+
+# Gets words of a chapter and its story, gives them without John's own name when nobody there is called John.
+# Needed because the model knows it is John, and has the mortals call the person who asks by this name.
+manual fn without_john(line: &str, story: &Story) -> str:
+    if is_named(&f"{story.situation} {known_lines(story)} {", ".join(&story.mortals)}", "John"):
+        return line.copy()
+    return line.replace(", John", "").replace("John, ", "")

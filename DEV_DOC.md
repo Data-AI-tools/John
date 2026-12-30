@@ -33,6 +33,12 @@ Names, archetypes and ties are changed by the code, from the words typed (`src/b
 3. It decides the fate before telling it (`fates.txt`): the ending in plain words, then four turns, each with a time and the god who pushes. This is what keeps a small model coherent, and what closes the story.
 4. Each turn becomes a chapter (`chapters.txt`), with only its god, what is known and what came before in view. The page asks for the next one by itself (`then` in an answer).
 
+## What comes from Matthew
+
+A record becomes a story without gods nor fate (`src/exporting/from_matthew.hsy`): its summary is the situation, its characters are the mortals, and what is known of each answers “What is known of Clara?”. Matthew does not count the person he talks with among the characters, so “You” is added, with the moments that speak of nobody else. Moments that are no longer true are left out. What is known of each is cut to its latest sentences (`MOST_KNOWN`), because the model sees little at once.
+
+The gods are called when the story is first told, so the record can come before any principle. In a new situation, what is known of the same people in other stories is added before the questions (`remembered`), except for “You”.
+
 ## How a fate is fought
 
 A push is sorted (`struggles.txt`): somebody acting otherwise breaks the fate, a wish does not. John answers either way (`replies.txt`). After a second wish in a row, he shows three moments where the story could turn (`levers.txt`) rather than refuse again.
@@ -57,7 +63,7 @@ The page says “vision” for what the code and the JSON file call a story.
 | `src/telling/` | The stories, their fates, and what the model reads of them |
 | `src/thinking/` | The model, its instructions, and what messages mean |
 | `src/answering/` | What John answers to each request |
-| `src/exporting/` | The JSON files, John's and Paul's |
+| `src/exporting/` | The JSON files, John's, Paul's and Matthew's |
 | `src/storing/` | What is saved |
 | `src/serving/` | The page and its local server, shared in spirit with Maria, Joseph and Paul |
 

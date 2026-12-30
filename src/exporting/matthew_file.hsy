@@ -1,0 +1,12 @@
+from exporting.matthew_people import MatthewCharacter, MatthewMemory
+
+# A record as Matthew exports it: a relationship, studies, a project, a moment of somebody's life.
+manual struct MatthewRecord:
+    title: str
+    summary: str = ""
+    characters: vector[MatthewCharacter] = []
+    memories: vector[MatthewMemory] = []
+
+# A file of Matthew.
+manual struct MatthewRecords:
+    records: vector[MatthewRecord]

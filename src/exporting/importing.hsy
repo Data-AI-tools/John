@@ -3,18 +3,23 @@ from json import JsonError
 from believing.god import Persona
 from believing.principle import Principle
 from common.problem import Problem
+from exporting.from_matthew import stories_of_matthew
 from exporting.paul_file import PaulConcept, PaulPrinciple
 from telling.book import Book
+from telling.story import Story
 
 # The longest principle a file can hold, in characters.
 comptime LONGEST: size = 400
 
-# Gets the text of a file, gives the book it describes, whether John or Paul wrote it.
-# Needed because what Paul finds can become John's gods.
+# Gets the text of a file, gives the book it describes, whether John, Paul or Matthew wrote it.
+# Needed because what Paul finds can become John's gods, and the people Matthew knows can be in John's visions.
 manual fn book_in(text: &str) -> Book raises Problem:
     const concept: Optional[PaulConcept] = concept_in(text)
+    const visions: Optional[vector[Story]] = stories_of_matthew(text)
     mut book: Book = Book()
-    if concept is not None:
+    if visions is not None:
+        book.stories = visions.copy()
+    elif concept is not None:
         for one in &concept.principles:
             mut principle: Principle = Principle(principle=said_by(one), personification=Persona())
             for under in &one.sub_principles:
@@ -24,7 +29,7 @@ manual fn book_in(text: &str) -> Book raises Problem:
         try:
             book = check json.parse[Book](text)
         except JsonError as e:
-            raise Problem(message=f"I can't read this file: {e.reason}. I know Paul's files, and my own.")
+            raise Problem(message=f"I can't read this file: {e.reason}. I know the files of Paul and Matthew, and my own.")
     check need_whole(&book)
     book.situation = ""
     return book

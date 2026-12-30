@@ -1,0 +1,16 @@
+from answering.reply import Reply, Row
+from answering.writing import ask_for, choice
+from telling.story import Story
+
+# Gets a vision whose people are known but whose fate is not, shows what is known and asks what they wonder about.
+# Needed because a record of Matthew tells what happened, not what somebody would like to see.
+manual fn wonder_about(story: &Story) -> Reply:
+    mut reply: Reply = Reply(title=f"“{story.title}”. Here is what I know of them.", story=story.title.copy())
+    reply.rows.push(Row(name="Until today", text=story.situation.copy()))
+    for one in &story.known:
+        reply.rows.push(Row(name=one.question.copy(), text=one.answer.copy()))
+    reply.note = "What do you wonder about? Tell me, or let me look where it leads."
+    reply.following = ask_for("wonder", &story.title, "")
+    reply.choices.push(choice("foretell", "Look where it leads", "Look where it leads", &story.title, ""))
+    reply.choices.push(choice("forget_first", "Delete it", f"Delete “{story.title}”", &story.title, ""))
+    return reply

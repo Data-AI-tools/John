@@ -5,8 +5,11 @@ from common.problem import Problem
 from exporting.exporting import json_file, only_story
 from exporting.importing import book_in
 from storing.book_file import load_book, need_story, save_book
-from telling.book import Book, free_title, waiting_god
-from telling.story import Story
+from telling.book import Book, waiting_god
+from telling.remembered import is_waiting, receive
+
+# The most visions offered at once after a file.
+comptime OFFERED: size = 5
 
 # Gets the title of a story, or nothing for everything, hands over the JSON file.
 # Needed to show the gods and the stories in any other tool.
@@ -25,7 +28,7 @@ manual fn answer_export(title: &str) -> Reply raises Problem:
     reply.note = "Each principle comes with its god, its tone and its ties."
     return reply
 
-# Gets the text of a JSON file, from John or from Paul, adds what it holds to what is here, and has its gods imagined.
+# Gets the text of a JSON file, from John, Paul or Matthew, adds what it holds to what is here, and has its gods imagined.
 # Needed so that what one tool finds feeds the other; nothing is ever replaced.
 manual fn answer_import(text: &str) -> Reply raises Problem:
     const given: Book = check book_in(text)
@@ -36,15 +39,23 @@ manual fn answer_import(text: &str) -> Reply raises Problem:
             book.principles.push(one.copy())
             added += 1
     for story in &given.stories:
-        mut copy: Story = story.copy()
-        copy.title = free_title(&book, &story.title)
-        book.stories.push(copy)
-        added += 1
+        added += 1 if receive(&mut book, story) else 0
     if added == 0:
         return reply_with("I know all of this already.")
     check save_book(&book)
     if waiting_god(&book) is None:
-        return reply_with("They are all here. Open one on the left, or tell me who you wonder about.")
+        return arrived(&given)
     mut reply: Reply = reply_with("I'd love to meet them. Give me a moment for each.")
     reply.then = ask_for("wake", "", "")
+    return reply
+
+# Gets what a file held, says that it is here, and offers to open the visions that wait.
+# Needed because what comes from Matthew still has to be told.
+priv manual fn arrived(given: &Book) -> Reply:
+    mut reply: Reply = reply_with("They are all here. Open one on the left, or tell me who you wonder about.")
+    for story in &given.stories:
+        if is_waiting(story) and len(reply.choices) < OFFERED:
+            reply.choices.push(choice("open", story.title.copy(), f"Show me “{story.title}”", &story.title, ""))
+    if len(reply.choices) > 0:
+        reply.title = "I've read what you lived, and I'll keep it close. Whose future shall we look at?"
     return reply

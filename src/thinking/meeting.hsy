@@ -45,8 +45,8 @@ priv manual fn hear_of(story: &mut Story, written: &str):
             story.known.push(Known(question=question.copy()))
 
 # Gets a situation and the principles, gives the names of the gods who weigh on it.
-# Needed when there are many; when few of them do, the others come too, since a story takes gods.
-priv manual fn call_gods(model: &Brain, situation: &str, gods: &vector[Principle]) -> vector[str] raises Problem:
+# Needed when there are many, and for a vision that comes without any; when few of them do, the others come too, since a story takes gods.
+manual fn call_gods(model: &Brain, situation: &str, gods: &vector[Principle]) -> vector[str] raises Problem:
     mut called: vector[str] = []
     mut others: vector[str] = []
     const few: bool = len(gods) <= GODS

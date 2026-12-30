@@ -10,6 +10,7 @@ from answering.roots_answer import answer_roots
 from answering.routing import reply_to
 from answering.story_answers import answer_foretell, answer_hear, answer_situation
 from answering.telling_answers import answer_tell
+from answering.wondering import answer_wonder
 from answering.writing import choice, reply_with
 from common.problem import Problem
 from thinking.brain import Brain
@@ -21,7 +22,7 @@ from thinking.waking import wake
 # Gets what the page asks, tells if the model may be needed to answer it.
 # Needed so that everything else works while the model is busy.
 manual fn needs_mind(ask: &Ask) -> bool:
-    return f" {ask.action} " in " question confirm ready hear skip principle wake reborn roots situation foretell tell bend moments longer choose_model "
+    return f" {ask.action} " in " question confirm ready hear wonder skip principle wake reborn roots situation foretell tell bend moments longer choose_model "
 
 # Gets a request that needs the model, gives the answer, whatever happens.
 # Needed so that a problem is told like any other answer; what John does by himself can be asked again.
@@ -31,7 +32,7 @@ manual fn reply_with_mind(ask: &Ask, mind: &mut Mind) -> Reply:
             return check answer_choose(ask, mind)
         if ask.action == "question":
             return check answer_message(ask, mind)
-        if ask.action == "confirm" or ask.action == "ready" or ask.action == "hear":
+        if ask.action == "confirm" or ask.action == "ready" or ask.action == "hear" or ask.action == "wonder":
             return check answer_following(ask, mind)
         if not check wake(mind) or mind.model is None:
             return without_model()
@@ -82,13 +83,17 @@ priv manual fn answer_following(ask: &Ask, mind: &mut Mind) -> Reply raises Prob
         next.action = "foretell" if is_start(&words) else "skip" if is_skip(&words) else "question" if words.ends_with("?") else "heard"
     elif is_refusal(&words):
         return reply_with("Then nothing changes.")
+    elif ask.action == "wonder":
+        next.action = "foretell" if is_start(&words) or is_skip(&words) or is_agreement(&words) else "wondered"
     elif is_agreement(&words):
         next.action = "situation" if ask.action == "ready" else lines[0].copy()
         next.value = lines[0].copy()
     if next.action == "question" or next.action == "confirm":
         return check answer_message(&next, mind)
-    if next.action != "heard" and not needs_mind(&next):
+    if next.action != "heard" and next.action != "wondered" and not needs_mind(&next):
         return reply_to(&next)
     if not check wake(mind) or mind.model is None:
         return without_model()
+    if next.action == "wondered":
+        return check answer_wonder(&next.story, &words, &mind.model)
     return check answer_hear(&next.story, &words, &mind.model) if next.action == "heard" else check answer_action(&next, &mind.model)

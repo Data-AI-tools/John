@@ -47,6 +47,12 @@ The left side keeps your principles, the people in your stories with what you sa
 
 [Paul](https://github.com/Data-AI-tools/Paul) takes a concept apart into principles. Export it there, choose “+ Import a file” here, and his principles become gods; “Call the gods beneath” brings the ones they were born from.
 
+## With Matthew
+
+[Matthew](https://github.com/Data-AI-tools/Matthew) keeps the records of a life. Export one there, or all of them, and choose “+ Import a file” here: each record waits among your visions, with its people and what is known of them. Open it, say what you wonder about, and John tells where it leads. When you ask about somebody he met this way, he starts from what he already knows. Importing again brings the records still waiting up to date; those already told stay as they are.
+
+John takes the summary, up to four people besides you, and the latest things known of each, not every moment.
+
 ## The JSON file
 
 ```json

@@ -1,0 +1,58 @@
+from common.words import inside
+from telling.book import Book, free_title, story_position
+from telling.story import Known, Story
+
+# The longest text kept of what is already known of somebody, in characters.
+comptime MOST_KNOWN: size = 260
+
+# Gets a name, gives the question that what is already known of this person answers.
+# Needed to find it again in another vision.
+manual fn what_is_known(name: &str) -> str:
+    return f"What is known of {inside(name) if name.starts_with("Your ") or name == "You" else name.copy()}?"
+
+# Gets a vision, tells if it waits for somebody to ask where it leads.
+# Needed because what comes from Matthew has people, but neither gods nor fate yet.
+manual fn is_waiting(story: &Story) -> bool:
+    return len(story.gods) == 0 and len(story.fates) == 0
+
+# Gets the book and the people of a new vision, gives what is already known of them.
+# Needed so that nobody is a stranger twice; what the person told of themselves elsewhere is left there.
+manual fn remembered(book: &Book, mortals: &vector[str]) -> vector[Known]:
+    mut found: vector[Known] = []
+    for name in mortals:
+        const question: str = what_is_known(name)
+        mut answer: str = ""
+        for story in &book.stories:
+            for one in &story.known:
+                if name != "You" and one.question.lower() == question.lower() and one.answer not in answer and len(answer) + len(one.answer) < MOST_KNOWN * 2:
+                    answer = f"{answer} {one.answer}".strip()
+        if answer != "":
+            found.push(Known(question=question, answer=answer))
+    return found
+
+# Gets the book and a vision from a file, adds it, and tells if it brought something.
+# Needed because Matthew's records grow: one still waiting is brought up to date, one already told is left as it is.
+manual fn receive(book: &mut Book, story: &Story) -> bool:
+    if is_waiting(story):
+        for one in &book.stories:
+            if holds(one, story):
+                return False
+        const at: Optional[size] = story_position(book, &story.title)
+        if at is not None and is_waiting(&book.stories[at]):
+            book.stories[at] = story.copy()
+            return True
+    mut copy: Story = story.copy()
+    copy.title = free_title(book, &story.title)
+    book.stories.push(copy)
+    return True
+
+# Gets a vision and one from a file, tells if the first already holds all that the other says.
+# Needed so that the same file read twice adds nothing.
+priv manual fn holds(here: &Story, given: &Story) -> bool:
+    mut same: bool = here.situation == given.situation
+    for one in &given.known:
+        mut found: bool = False
+        for other in &here.known:
+            found = found or (other.question == one.question and other.answer == one.answer)
+        same = same and found
+    return same

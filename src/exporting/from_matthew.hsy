@@ -1,0 +1,61 @@
+import json
+from json import JsonError
+from common.words import capital, is_named
+from exporting.matthew_file import MatthewRecord, MatthewRecords
+from telling.remembered import MOST_KNOWN, what_is_known
+from telling.story import Known, Story
+
+# The most people taken from one record, besides the person who told it.
+comptime MOST_PEOPLE: size = 4
+
+# Gets the text of a file, gives the visions its records can become if Matthew wrote it.
+# Needed to tell his files from the others.
+manual fn stories_of_matthew(text: &str) -> Optional[vector[Story]]:
+    try:
+        const file: MatthewRecords = check json.parse[MatthewRecords](text)
+        mut stories: vector[Story] = []
+        for record in &file.records:
+            stories.push(story_from(record))
+        return stories
+    except JsonError as _e:
+        return None
+
+# Gets a record, gives a vision that waits: its people and what is known of them, without gods nor fate yet.
+# Needed so that a story starts from what really happened.
+priv manual fn story_from(record: &MatthewRecord) -> Story:
+    const own: str = latest(&own_words(record))
+    mut story: Story = Story(title=record.title.strip(), situation=record.summary.strip())
+    if story.situation == "":
+        story.situation = own.copy() if own != "" else story.title.copy()
+    for one in &record.characters:
+        const name: str = capital(&one.name.strip())
+        const known: str = latest(&one.known)
+        if name != "" and len(story.mortals) < MOST_PEOPLE:
+            story.mortals.push(name.copy())
+            if known != "":
+                story.known.push(Known(question=what_is_known(&name), answer=known))
+    if own != "" or len(story.mortals) == 0 or is_named(&story.situation, "you") or is_named(&story.situation, "your"):
+        story.mortals.insert(0, "You")
+    if own != "":
+        story.known.insert(0, Known(question=what_is_known("You"), answer=own))
+    return story
+
+# Gets a record, gives what is still true in it and speaks of nobody else.
+# Needed because Matthew does not count the person he talks with among the people.
+priv manual fn own_words(record: &MatthewRecord) -> vector[str]:
+    mut words: vector[str] = []
+    for one in &record.memories:
+        if len(one.people) == 0 and one.until == "":
+            words.push(one.memory.copy())
+    return words
+
+# Gets sentences, the oldest first, gives the latest ones that fit in what the model reads of somebody.
+# Needed because a record can be long and the model sees little at once.
+priv manual fn latest(sentences: &vector[str]) -> str:
+    mut kept: str = ""
+    for back in range(len(sentences)):
+        const one: str = " ".join(&sentences[len(sentences) - 1 - back].split())
+        if len(kept) + len(one) >= MOST_KNOWN:
+            break
+        kept = f"{one} {kept}".strip()
+    return kept if kept != "" or len(sentences) == 0 else sentences[len(sentences) - 1][:MOST_KNOWN]

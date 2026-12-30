@@ -1,0 +1,24 @@
+from answering.reply import Reply
+from answering.story_answers import answer_foretell
+from common.problem import Problem
+from storing.book_file import load_book, need_story, save_book
+from telling.book import Book
+from telling.story import Known
+from thinking.brain import Brain
+
+# What John asks before he looks where a record of Matthew leads.
+comptime WONDER: str = "What do you wonder about?"
+
+# Gets a vision and what somebody wonders about it, keeps it, and starts the story.
+# Needed so that the story answers them; what they wondered before gives way.
+manual fn answer_wonder(title: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_story(&book, title)
+    mut kept: vector[Known] = []
+    for one in &book.stories[at].known:
+        if one.question != WONDER:
+            kept.push(one.copy())
+    kept.push(Known(question=WONDER.copy(), answer=words.copy()))
+    book.stories[at].known = kept
+    check save_book(&book)
+    return check answer_foretell(title, model)

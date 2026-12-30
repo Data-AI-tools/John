@@ -1,6 +1,7 @@
 from testing import equal, expect
 from telling.reading_fate import fate_in
-from thinking.foretelling import whole_sentences
+from telling.story import Story
+from thinking.foretelling import whole_sentences, without_john
 from thinking.reading import first_sentences, line_after, numbered
 
 # Checks what is kept of what the model writes.
@@ -31,3 +32,5 @@ managed fn endings():
     equal(whole_sentences("He stays. She smiles. And th"), "He stays. She smiles.")
     equal(whole_sentences("no end at all"), "no end at all")
     expect(whole_sentences("") == "")
+    equal(without_john("“You're late, John. Sit.”", Story(title="t", situation="Clara moves")), "“You're late. Sit.”")
+    equal(without_john("Stay, John.", Story(title="t", situation="My friend John moves")), "Stay, John.")

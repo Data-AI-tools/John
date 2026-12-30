@@ -6,6 +6,7 @@ from common.problem import Problem
 from exporting.exporting import json_file, only_story
 from exporting.importing import book_in
 from telling.book import Book
+from telling.remembered import is_waiting, receive, remembered
 from telling.story import Story
 
 # Gets a text, tells if it is refused as a file.
@@ -47,3 +48,25 @@ managed fn from_paul():
 managed fn refusals():
     expect(refused("hello") and refused("{}") and refused("{\"concept\":\"a\",\"principles\":[]}"))
     expect(refused("{\"concept\":\"a\",\"principles\":[{\"name\":\" \"}]}") and refused("{\"stories\":[{\"title\":\"\",\"situation\":\"\"}]}"))
+
+# Checks that a record of Matthew becomes a vision that waits, and that reading it again only brings what is new.
+# Needed because the tools feed each other, and records grow.
+@test
+managed fn from_matthew():
+    given = book_in(fs.load("tests/data/records.json"))
+    clara = given.stories[0]
+    equal(clara.mortals, ["You", "Clara"])
+    equal(clara.known[0].question, "What is known of Clara?")
+    expect(clara.known[0].answer.ends_with("Clara is pregnant.") and is_waiting(clara))
+    equal(given.stories[1].known[0].answer, "You work until ten in the evening.")
+    book = Book()
+    expect(receive(book, clara) and not receive(book, clara))
+    equal(remembered(book, ["clara", "You"])[0].answer, clara.known[0].answer)
+    clara.situation = "Clara had a son."
+    expect(receive(book, clara))
+    equal(len(book.stories), 1)
+    book.stories[0].gods.push("Lyra")
+    clara.situation = "Clara moved."
+    expect(receive(book, clara))
+    equal(book.stories[1].title, "Clara (2)")
+    expect(refused("{\"records\":[]}") and refused("{\"records\":[{\"title\":\" \"}]}"))

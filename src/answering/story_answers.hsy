@@ -1,13 +1,15 @@
 from answering.helping import ask_principles
 from answering.reply import Reply
+from answering.waiting_vision import wonder_about
 from answering.writing import ask_first, ask_for, choice, reply_with
 from common.problem import Problem
 from storing.book_file import load_book, need_story, save_book
 from telling.book import Book, count_gods, free_title
+from telling.remembered import remembered
 from telling.story import Known, Story
 from thinking.brain import Brain
 from thinking.foretelling import foretell
-from thinking.meeting import meet
+from thinking.meeting import call_gods, meet
 
 # How many steps the first fate has.
 comptime TURNS: size = 4
@@ -22,21 +24,27 @@ manual fn answer_situation(situation: &str, model: &Brain) -> Reply raises Probl
         return ask_principles("I want to see where this goes. First, I need to know what moves people, in your eyes.")
     mut story: Story = check meet(model, situation, &book.principles)
     story.title = free_title(&book, &story.title)
+    const asks: bool = len(story.known) > 0
+    const before: vector[Known] = remembered(&book, &story.mortals)
+    for i in range(len(before)):
+        story.known.insert(i, before[i].copy())
     book.situation = ""
     book.stories.push(story.copy())
     check save_book(&book)
-    if len(story.known) == 0:
+    if not asks:
         return check answer_foretell(&story.title, model)
-    return question_about(&story, f"“{story.title}”. Let me get to know them first.")
+    return question_about(&story, f"“{story.title}”. {"Let me get to know them first." if len(before) == 0 else "Some of them I know already. Tell me a little more."}")
 
 # Gets a story and a title for the answer, asks the first question without an answer.
-# Needed one at a time, as in a conversation.
+# Needed one at a time, as in a conversation; when none is left, John asks what they wonder about.
 manual fn question_about(story: &Story, owned title: str) -> Reply:
     mut reply: Reply = Reply(title=title, story=story.title.copy())
     for one in &story.known:
         if one.answer == "":
             reply.note = one.question.copy()
             break
+    if reply.note == "":
+        return wonder_about(story)
     reply.following = ask_for("hear", &story.title, "")
     reply.choices.push(choice("skip", "I don't know", "I don't know", &story.title, ""))
     reply.choices.push(choice("foretell", "Tell the story now", "Tell the story now", &story.title, ""))
@@ -70,6 +78,10 @@ manual fn answer_foretell(title: &str, model: &Brain) -> Reply raises Problem:
     mut book: Book = check load_book()
     const at: size = check need_story(&book, title)
     if len(book.stories[at].fates) == 0:
+        if len(book.stories[at].gods) == 0:
+            if count_gods(&book) == 0:
+                return ask_principles(f"“{title}” will wait for us on the left. First, I need to know what moves people, in your eyes.")
+            book.stories[at].gods = check call_gods(model, &book.stories[at].situation, &book.principles)
         mut kept: vector[Known] = []
         for one in &book.stories[at].known:
             if one.answer != "":
